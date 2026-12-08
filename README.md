@@ -1,0 +1,111 @@
+# Cobblemon Ultimate Notifier
+
+**Cobblemon Ultimate Notifier** (`cobblemon_ultimate_notifier`) is a NeoForge 1.21.1 mod for **Cobblemon 1.8.x** that alerts players when rare wild Pokémon appear — combining directional in-world cries, smart audio fallbacks, customizable chat alerts, an optional biome overlay for **Wandering Traveler**, and hidden progression advancements for modpack quests.
+
+---
+
+## Key Features
+
+- **Rare Wild Spawn Detection**
+  - Monitors wild spawns across four categories: **Legendary**, **Mythical**, **Ultra Beasts**, and **Paradox Pokémon**.
+  - Properly treats all eight legendary Paradox species (*Koraidon*, *Miraidon*, *Walking Wake*, *Gouging Fire*, *Raging Bolt*, *Iron Leaves*, *Iron Boulder*, *Iron Crown*) as **Legendary**.
+  - Automatically ignores player/trainer-owned Pokémon, battle clones, uncatchable entities, chunk reloads from disk, and raid-den dimensions (`cobblemonraiddens`), tagging each announced Pokémon so it is never announced twice.
+- **Directional In-World Cries & Single Repeat**
+  - Plays the spawned Pokémon's cry to players within a configurable radius (`cryRadius`, default `256` blocks, or `-1` for the whole dimension).
+  - **Directional audio** (`directionalCry`): places the sound 10 blocks from the listener towards the Pokémon with distance-attenuation compensation so players wearing headphones can hear which direction the cry came from at consistent volume.
+  - **Quiet repeat cry** (`enableRepeatCry`): repeats the cry once (default after `60` seconds at `55%` volume) if the Pokémon is still wild, alive, not in battle, and no player has come within `repeatCryCancelDistance` (`16` blocks).
+- **Flexible Chat Modes (Atmospheric or Explicit)**
+  - Supports silent cry-only hunts, atmospheric unnamed alerts (*"A powerful cry echoes nearby..."* with no species, level, shiny star, or group spoilers), or full named announcements with level, shiny `★` indicator, optional coordinates, biome, and dimension lines.
+  - Each category (`Legendary`, `Mythical`, `Ultra Beasts`, `Paradox`) has independent chat (`DEFAULT`, `OFF`, `HIDDEN`, `NAMED`) and cry switches.
+- **Two-Tier Host & Player Configuration**
+  - **Host config** (`config/cobblemon_ultimate_notifier-common.toml`): controls which categories are announced, chat/cry behavior, cry radius, and whether coordinates, biomes, or cross-dimension notifications are permitted at all.
+  - **Client config** (`config/cobblemon_ultimate_notifier-client.toml` & NeoForge in-game **Config** button): lets each player with the mod toggle notifications, filter categories/dimensions, hide coordinates or biome lines, pick their preferred notification sound and volume, and customize per-category name colours — always within the limits allowed by the host.
+- **Optional Wandering Traveler Integration (`1.6.0+`)**
+  - Displays a stylized 3D-lettered list of rare Pokémon that can spawn in the current biome directly beneath (or above, depending on anchor) **Wandering Traveler**'s biome title banner.
+  - Computed dynamically on the server from Cobblemon's live world spawn pool (respecting custom datapacks and `/reload`) and filtered per player on the client.
+
+---
+
+## Server-Side Operation (No Client Mod Required)
+
+`Cobblemon Ultimate Notifier` registers all custom network payloads (`spawn_v3`, `cry_v1`, `biome_rares`) as **optional**:
+
+- **Vanilla + Cobblemon clients without this mod installed can join the server normally.**
+- When a spawn occurs, the server checks whether each recipient has the mod's network channels:
+  - **Players with the mod** receive compact `SpawnInfo` and `CryPayload` packets so their client formats the message, applies personal colour/filter/sound preferences, and checks local resource packs.
+  - **Players without the mod** automatically receive a ready-made system chat message built from the host's settings and a standard `ClientboundSoundPacket` positioned using the exact same directional math.
+- **Language-Aware Server Fallbacks**:
+  - Because clients without the mod do not have `cobblemon_ultimate_notifier` language files, the server inspects `ServerPlayer.getLanguage()` when building fallback chat components (`ru_ru` clients receive Russian fallback text, while all other locales receive English fallback text).
+  - Embedded Pokémon species names (`cobblemon.species.<id>.name`) and biome names (`biome.<namespace>.<id>`) remain translatable components, so every client renders them in its own selected language.
+
+---
+
+## Fallback Cry Chain (Works Without the CCC Resource Pack)
+
+Base Cobblemon ships tiny silent placeholder `.ogg` files (< 6 KB) for many Legendary, Mythical, Ultra Beast, and Paradox cries unless a community resource pack such as **Cobblemon Cries (CCC)** is installed on the client.
+
+`Cobblemon Ultimate Notifier` scans `assets/cobblemon/sounds.json` and `.ogg` sizes across loaded mod JARs (and active client resource packs when the mod is installed on the client) to detect silent placeholders and never leave a spawn silent.
+
+When `silentCryFallback = true` (default), candidate cries are resolved in order:
+
+1. **Form-specific cry** — `cobblemon:pokemon.<species>_<aspect>.cry` (if present and non-silent).
+2. **Species cry** — exact `sounds.json` match normalized without punctuation (e.g. `pokemon.chi-yu.cry` for `chiyu`) plus `cobblemon:pokemon.<species>.cry` (so clients with CCC or another cry resource pack always play the genuine species cry).
+3. **Custom fallback sound** — `customFallbackSound` in `cobblemon_ultimate_notifier-common.toml` (if configured to a valid sound ID).
+4. **Prefix-related species cry** — a related species whose real cry is included in base Cobblemon:
+   - `iron*` -> `ironhands` (`cobblemon:pokemon.ironhands.cry`)
+   - `tapu*` -> `zeraora` (`cobblemon:pokemon.zeraora.cry`)
+   - `regi*` -> `registeel` (`cobblemon:pokemon.registeel.cry`)
+   - `ultra*` -> `buzzwole` (`cobblemon:pokemon.buzzwole.cry`)
+5. **Category fallback species cry** (configurable in `cobblemon_ultimate_notifier-common.toml`):
+   - **Legendary** (`fallbackCryLegendary`): `dialga`
+   - **Mythical** (`fallbackCryMythical`): `giratina`
+   - **Ultra Beast** (`fallbackCryUltraBeast`): `buzzwole`
+   - **Paradox** (`fallbackCryParadox`): `roaringmoon`
+6. **Final safety fallback** — Cobblemon's wild shiny chime (`cobblemon:particle.wild_shiny_chime`).
+
+---
+
+## Hidden Advancements for Modpack Authors
+
+For integration with quest mods (such as **FTB Quests**), the mod includes **11 hidden advancements** (no `display` block, no toast/chat spam) using the `minecraft:impossible` trigger with a single criterion named `"done"`.
+
+### Caught Species Milestones (7 Advancements)
+
+Tracked per player in persistent player NBT (`PlayerPersisted -> cobblemon_ultimate_notifier`), surviving player death and counting **distinct species** obtained via Poké Ball capture (and raid rewards when **Cobblemon Raid Dens** is installed):
+
+| Advancement ID | Condition |
+| --- | --- |
+| `cobblemon_ultimate_notifier:caught/legendary_1` | Obtain **1** distinct Legendary Pokémon species |
+| `cobblemon_ultimate_notifier:caught/legendary_3` | Obtain **3** distinct Legendary Pokémon species |
+| `cobblemon_ultimate_notifier:caught/legendary_5` | Obtain **5** distinct Legendary Pokémon species |
+| `cobblemon_ultimate_notifier:caught/legendary_10` | Obtain **10** distinct Legendary Pokémon species |
+| `cobblemon_ultimate_notifier:caught/mythical_1` | Obtain **1** distinct Mythical Pokémon species |
+| `cobblemon_ultimate_notifier:caught/mythical_3` | Obtain **3** distinct Mythical Pokémon species |
+| `cobblemon_ultimate_notifier:caught/mythical_5` | Obtain **5** distinct Mythical Pokémon species |
+
+### Raid Boss Victories (4 Advancements)
+
+Granted to each participating player upon winning a raid against the corresponding boss when **Cobblemon Raid Dens** (`cobblemonraiddens`) and `cobblemon_vanilla_bosses` raid definitions are installed:
+
+| Advancement ID | Raid Boss ID |
+| --- | --- |
+| `cobblemon_ultimate_notifier:boss/elder_guardian` | `cobblemon_vanilla_bosses:raid_elder_guardian` |
+| `cobblemon_ultimate_notifier:boss/ender_dragon` | `cobblemon_vanilla_bosses:raid_ender_dragon` |
+| `cobblemon_ultimate_notifier:boss/warden` | `cobblemon_vanilla_bosses:raid_warden` |
+| `cobblemon_ultimate_notifier:boss/wither` | `cobblemon_vanilla_bosses:raid_wither` |
+
+---
+
+## Dependencies
+
+- **Minecraft**: `1.21.1`
+- **NeoForge**: `21.1.267+`
+- **Cobblemon** *(required)*: `[1.8.0, 1.9.0)`
+- **Cobblemon Raid Dens** *(optional, server/both)*: `[0.14.4,)`
+- **Wandering Traveler** *(optional, client)*: `1.6.0+` (built against `1.6.0`; if a newer version changes the internals the overlay relies on, the overlay turns itself off with a log warning and the game keeps running)
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Zomotsu.
