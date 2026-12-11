@@ -100,7 +100,7 @@ Granted to each participating player upon winning a raid against the correspondi
 
 - **Minecraft**: `1.21.1`
 - **NeoForge**: `21.1.267+`
-- **Cobblemon** *(required)*: `[1.8.0, 1.9.0)`
+- **Cobblemon** *(required)*: `[1.8.4, 1.9.0)`
 - **Cobblemon Raid Dens** *(optional, server/both)*: `[0.14.4,)`
 - **Wandering Traveler** *(optional, client)*: `1.6.0+` (built against `1.6.0`; if a newer version changes the internals the overlay relies on, the overlay turns itself off with a log warning and the game keeps running)
 

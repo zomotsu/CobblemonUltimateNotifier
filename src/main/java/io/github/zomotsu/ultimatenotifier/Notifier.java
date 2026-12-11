@@ -28,7 +28,12 @@ public final class Notifier {
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             Marks.subscribeToCaptures();
             if (ModList.get().isLoaded("cobblemonraiddens")) {
-                RaidMarks.subscribe();
+                try {
+                    RaidMarks.subscribe();
+                } catch (RuntimeException | LinkageError error) {
+                    LOGGER.warn("Cobblemon Raid Dens is installed, but its events do not match what this mod was built against ({}); "
+                            + "raid advancements are disabled, everything else keeps working.", error.toString());
+                }
             }
         }));
     }
