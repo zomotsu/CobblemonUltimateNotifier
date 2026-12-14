@@ -25,6 +25,7 @@ public final class Notifier {
         NeoForge.EVENT_BUS.addListener(watcher::onServerStopping);
         NeoForge.EVENT_BUS.addListener(watcher::onServerStopped);
         NeoForge.EVENT_BUS.addListener(BiomeRares::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(BiomeRares::onServerStopped);
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             Marks.subscribeToCaptures();
             if (ModList.get().isLoaded("cobblemonraiddens")) {

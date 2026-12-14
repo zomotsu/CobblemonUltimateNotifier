@@ -41,6 +41,11 @@ final class ClientNotifications {
 
     private static final java.util.Map<ResourceLocation, Boolean> SILENT = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Forgets which cries are silent: resource packs (such as CCC) may have been turned on or off. */
+    static void clearSilentCache() {
+        SILENT.clear();
+    }
+
     /**
      * Whether the first file of a sound is a tiny placeholder .ogg (Cobblemon ships silent ones for most species;
      * a resource pack such as CCC replaces them with real cries). Only Cobblemon cries are checked; cached.

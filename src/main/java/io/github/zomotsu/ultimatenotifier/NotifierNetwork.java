@@ -49,8 +49,17 @@ public final class NotifierNetwork {
         }
     }
 
+    /** True when the player's client has the mod and takes the rare Pokemon list of biomes. */
+    static boolean canReceiveBiomeRares(ServerPlayer player) {
+        try {
+            return player.connection != null && player.connection.hasChannel(BiomeRares.TYPE);
+        } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
     static void sendBiomeRares(ServerPlayer player, BiomeRares rares) {
-        if (player.connection != null && player.connection.hasChannel(BiomeRares.TYPE)) {
+        if (canReceiveBiomeRares(player)) {
             PacketDistributor.sendToPlayer(player, rares);
         }
     }

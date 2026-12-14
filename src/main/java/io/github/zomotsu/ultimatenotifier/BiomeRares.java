@@ -21,6 +21,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -101,17 +102,35 @@ public record BiomeRares(Map<ResourceLocation, List<Entry>> biomes) implements C
         return TYPE;
     }
 
-    /** Fired for a joining player and, without a player, after /reload. */
+    /** The list of the loaded datapacks; null until a player with the mod needs it. Server thread only. */
+    private static BiomeRares cached;
+
+    /** Fired for a joining player and, without a player, after /reload (the spawn pool may have changed). */
     static void onDatapackSync(OnDatapackSyncEvent event) {
+        if (event.getPlayer() == null) {
+            cached = null;
+        }
         try {
-            List<ServerPlayer> players = event.getRelevantPlayers().toList();
-            if (!players.isEmpty()) {
-                BiomeRares rares = collect(players.getFirst().server.registryAccess());
-                players.forEach(player -> NotifierNetwork.sendBiomeRares(player, rares));
+            List<ServerPlayer> players = event.getRelevantPlayers().filter(NotifierNetwork::canReceiveBiomeRares).toList();
+            if (players.isEmpty()) {
+                return;
+            }
+            BiomeRares rares = cached;
+            if (rares == null) {
+                rares = collect(players.getFirst().server.registryAccess());
+                cached = rares;
+            }
+            for (ServerPlayer player : players) {
+                NotifierNetwork.sendBiomeRares(player, rares);
             }
         } catch (RuntimeException exception) {
             Notifier.LOGGER.error("Could not collect the rare Pokemon of biomes", exception);
         }
+    }
+
+    /** Forgets the list, so the next world (or the next start of this one) collects its own. */
+    static void onServerStopped(ServerStoppedEvent event) {
+        cached = null;
     }
 
     public static BiomeRares collect(RegistryAccess registries) {
