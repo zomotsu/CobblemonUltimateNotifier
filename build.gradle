@@ -1,89 +1,21 @@
-plugins {
-    id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
-}
+// Shared settings of all three projects. Each project has its own build.gradle.
+subprojects {
+    apply plugin: 'java-library'
 
-version = mod_version
-group = mod_group_id
+    version = mod_version
+    group = mod_group_id
 
-base {
-    archivesName = mod_id
-}
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-
-sourceSets {
-    // Tests that run inside a headless game server. Never packed into the mod jar.
-    gametest {
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.output
-    }
-}
-
-neoForge {
-    version = project.neo_version
-
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
+    repositories {
+        mavenCentral()
+        maven { name = 'Cobblemon'; url = 'https://maven.impactdev.net/repository/development/' }
+        maven { name = 'Fuzs (Forge Config API Port)'; url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
+        maven { name = 'ParchmentMC'; url = 'https://maven.parchmentmc.org' }
+        maven { name = 'TerraformersMC (Mod Menu)'; url = 'https://maven.terraformersmc.com/releases/' }
     }
 
-    addModdingDependenciesTo(sourceSets.gametest)
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
-        "${mod_id}_test" {
-            sourceSet(sourceSets.gametest)
-        }
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
     }
-
-    runs {
-        // Headless server that runs the game tests and exits.
-        // Needs the runtime mods (Cobblemon and others) copied into run/mods.
-        gameTestServer {
-            type = "gameTestServer"
-            systemProperty 'neoforge.enabledGameTestNamespaces', "${project.mod_id}_test"
-        }
-
-        configureEach {
-            logLevel = org.slf4j.event.Level.INFO
-        }
-    }
-}
-
-dependencies {
-    compileOnly files('libs/Cobblemon-neoforge-1.8.4+1.21.1.jar')
-    compileOnly files('libs/cobblemonraiddens-neoforge-0.14.4-1.21.1.jar')
-    compileOnly files('libs/wanderingtraveler-neoforge-1.21.1-1.6.0.jar')
-    // Needed only to compile calls into Kotlin code; the game gets it from Kotlin for Forge.
-    compileOnly fileTree(dir: 'libs/kotlin', include: '*.jar')
-}
-
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
-    var replaceProperties = [
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            loader_version_range   : loader_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_authors            : mod_authors,
-            mod_version            : mod_version,
-    ]
-    inputs.properties replaceProperties
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
-}
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
-
-tasks.named('jar', Jar).configure {
-    from('LICENSE')
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
 }

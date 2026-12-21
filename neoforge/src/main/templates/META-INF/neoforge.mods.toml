@@ -1,0 +1,52 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+issueTrackerURL="https://github.com/zomotsu/CobblemonUltimateNotifier/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+logoFile="logo.png"
+displayURL="https://github.com/zomotsu/CobblemonUltimateNotifier"
+authors="${mod_authors}"
+description='''
+Notifies players when wild Legendary, Mythical, Ultra Beast, or Paradox Pokemon appear, with directional cries, smart fallback sounds, and customizable chat alerts.
+The world host decides what is announced; each player with the mod chooses what to see and hear in their own client settings, while players without the mod installed still receive server-side alerts.
+Integrates optionally with Wandering Traveler to list rare Pokemon beneath biome titles, and tracks hidden advancements for caught legendaries/mythicals and Cobblemon Raid Dens boss victories.
+'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="cobblemon"
+    type="required"
+    versionRange="${cobblemon_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="cobblemonraiddens"
+    type="optional"
+    versionRange="[0.14.4,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="wanderingtraveler"
+    type="optional"
+    versionRange="[1.6.0,)"
+    ordering="AFTER"
+    side="CLIENT"

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "cobblemon_ultimate_notifier_test",
+  "version": "1.0.0",
+  "name": "Cobblemon Ultimate Notifier Tests",
+  "description": "Development-only checks of the Fabric build.",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["io.github.zomotsu.ultimatenotifier.test.FabricNotifierGameTests"]
+  },
+  "depends": {
+    "cobblemon_ultimate_notifier": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

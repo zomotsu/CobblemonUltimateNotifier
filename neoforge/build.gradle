@@ -1,0 +1,86 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+base {
+    archivesName = "${mod_id}-neoforge"
+}
+
+def common = project(':common')
+
+sourceSets {
+    main {
+        java.srcDir common.file('src/main/java')
+        resources.srcDir common.file('src/main/resources')
+    }
+    // Tests that run inside a headless game server. Never packed into the mod jar.
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        "${mod_id}_test" {
+            sourceSet(sourceSets.gametest)
+        }
+    }
+
+    runs {
+        // Headless server that runs the game tests and exits.
+        // Needs the runtime mods (Cobblemon and others) copied into neoforge/run/mods.
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', "${project.mod_id}_test"
+        }
+
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+}
+
+dependencies {
+    compileOnly files(rootProject.file('libs/Cobblemon-neoforge-1.8.4+1.21.1.jar'))
+    compileOnly files(rootProject.file('libs/cobblemonraiddens-neoforge-0.14.4-1.21.1.jar'))
+    compileOnly files(rootProject.file('libs/wanderingtraveler-neoforge-1.21.1-1.6.0.jar'))
+    // Needed only to compile calls into Kotlin code; the game gets it from Kotlin for Forge.
+    compileOnly fileTree(dir: rootProject.file('libs/kotlin'), include: '*.jar')
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range : minecraft_version_range,
+            neo_version             : neo_version,
+            loader_version_range    : loader_version_range,
+            cobblemon_version_range : cobblemon_version_range,
+            mod_id                  : mod_id,
+            mod_name                : mod_name,
+            mod_license             : mod_license,
+            mod_authors             : mod_authors,
+            mod_version             : mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('jar', Jar).configure {
+    from(rootProject.file('LICENSE'))
+}

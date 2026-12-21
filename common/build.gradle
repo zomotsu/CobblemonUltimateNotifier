@@ -1,0 +1,30 @@
+// Code shared by NeoForge and Fabric. This project exists for the IDE: the loader projects compile these
+// sources again into their own jars, and the Fabric build is what proves the code uses no NeoForge API.
+// (Compiled against NeoForge because the config classes, ModConfigSpec and TranslatableEnum, come from it;
+// on Fabric, Forge Config API Port ships the same classes.)
+plugins {
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+base {
+    archivesName = "${mod_id}-common"
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+}
+
+dependencies {
+    compileOnly files(rootProject.file('libs/Cobblemon-neoforge-1.8.4+1.21.1.jar'))
+    compileOnly files(rootProject.file('libs/cobblemonraiddens-neoforge-0.14.4-1.21.1.jar'))
+    compileOnly files(rootProject.file('libs/wanderingtraveler-neoforge-1.21.1-1.6.0.jar'))
+    compileOnly fileTree(dir: rootProject.file('libs/kotlin'), include: '*.jar')
+}
+
+// Nothing to publish from here: the NeoForge and Fabric jars contain this code.
+tasks.named("jar") { enabled = false }

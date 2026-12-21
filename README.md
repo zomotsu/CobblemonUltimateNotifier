@@ -35,7 +35,7 @@
   - **Players with the mod** receive compact `SpawnInfo` and `CryPayload` packets so their client formats the message, applies personal colour/filter/sound preferences, and checks local resource packs.
   - **Players without the mod** automatically receive a ready-made system chat message built from the host's settings and a standard `ClientboundSoundPacket` positioned using the exact same directional math.
 - **Language-Aware Server Fallbacks**:
-  - Because clients without the mod do not have `cobblemon_ultimate_notifier` language files, the server inspects `ServerPlayer.getLanguage()` when building fallback chat components (`ru_ru` clients receive Russian fallback text, while all other locales receive English fallback text).
+  - Because clients without the mod do not have `cobblemon_ultimate_notifier` language files, the server inspects the player's client language (`ServerPlayer.clientInformation().language()`) when building fallback chat components (`ru_ru` clients receive Russian fallback text, while all other locales receive English fallback text).
   - Embedded Pokémon species names (`cobblemon.species.<id>.name`) and biome names (`biome.<namespace>.<id>`) remain translatable components, so every client renders them in its own selected language.
 
 ---

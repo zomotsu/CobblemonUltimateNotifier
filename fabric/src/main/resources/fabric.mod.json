@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Notifies players when wild Legendary, Mythical, Ultra Beast, or Paradox Pokemon appear, with directional cries, smart fallback sounds, and customizable chat alerts. The world host decides what is announced; each player with the mod chooses what to see and hear in their own client settings, while players without the mod installed still receive server-side alerts.",
+  "authors": ["${mod_authors}"],
+  "contact": {
+    "homepage": "https://github.com/zomotsu/CobblemonUltimateNotifier",
+    "sources": "https://github.com/zomotsu/CobblemonUltimateNotifier",
+    "issues": "https://github.com/zomotsu/CobblemonUltimateNotifier/issues"
+  },
+  "license": "${mod_license}",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.zomotsu.ultimatenotifier.NotifierFabric"],
+    "client": ["io.github.zomotsu.ultimatenotifier.NotifierFabricClient"]
+  },
+  "mixins": ["${mod_id}.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "cobblemon": ">=1.8.4 <1.9.0",
+    "forgeconfigapiport": ">=21.1.0"
+  },
+  "suggests": {
+    "wanderingtraveler": ">=1.6.0",
+    "cobblemonraiddens": ">=0.14.4"
+  }
+}
