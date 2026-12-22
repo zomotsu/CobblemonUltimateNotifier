@@ -120,7 +120,7 @@
   "cobblemon_ultimate_notifier.configuration.silentCryFallback": "Fallback for silent cries",
   "cobblemon_ultimate_notifier.configuration.silentCryFallback.tooltip": "Many species have a silent placeholder file in base Cobblemon. Play a fallback cry instead when no resource pack replaces it.",
   "cobblemon_ultimate_notifier.configuration.customFallbackSound": "Custom fallback sound",
-  "cobblemon_ultimate_notifier.configuration.customFallbackSound.tooltip": "Optional sound ID (for example cobblemon:pokemon.dialga.cry) played instead of a silent cry. Leave empty to disable.",
+  "cobblemon_ultimate_notifier.configuration.customFallbackSound.tooltip": "Optional sound ID (for example cobblemon:pokemon.tyranitar.cry) played instead of a silent cry. Leave empty to disable.",
   "cobblemon_ultimate_notifier.configuration.fallbackCryLegendary": "Legendary fallback species",
   "cobblemon_ultimate_notifier.configuration.fallbackCryLegendary.tooltip": "Species whose cry is used when a legendary Pokemon has a silent cry.",
   "cobblemon_ultimate_notifier.configuration.fallbackCryMythical": "Mythical fallback species",

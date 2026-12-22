@@ -51,16 +51,17 @@ When `silentCryFallback = true` (default), candidate cries are resolved in order
 1. **Form-specific cry** — `cobblemon:pokemon.<species>_<aspect>.cry` (if present and non-silent).
 2. **Species cry** — exact `sounds.json` match normalized without punctuation (e.g. `pokemon.chi-yu.cry` for `chiyu`) plus `cobblemon:pokemon.<species>.cry` (so clients with CCC or another cry resource pack always play the genuine species cry).
 3. **Custom fallback sound** — `customFallbackSound` in `cobblemon_ultimate_notifier-common.toml` (if configured to a valid sound ID).
-4. **Prefix-related species cry** — a related species whose real cry is included in base Cobblemon:
-   - `iron*` -> `ironhands` (`cobblemon:pokemon.ironhands.cry`)
-   - `tapu*` -> `zeraora` (`cobblemon:pokemon.zeraora.cry`)
-   - `regi*` -> `registeel` (`cobblemon:pokemon.registeel.cry`)
-   - `ultra*` -> `buzzwole` (`cobblemon:pokemon.buzzwole.cry`)
+4. **Prefix-related species cry** — an ordinary species whose real cry is included in base Cobblemon:
+   - `iron*` -> `metagross` (`cobblemon:pokemon.metagross.cry`)
+   - `tapu*` -> `ampharos` (`cobblemon:pokemon.ampharos.cry`)
+   - `regi*` -> `golurk` (`cobblemon:pokemon.golurk.cry`)
+   - `ultra*` -> `vikavolt` (`cobblemon:pokemon.vikavolt.cry`)
 5. **Category fallback species cry** (configurable in `cobblemon_ultimate_notifier-common.toml`):
-   - **Legendary** (`fallbackCryLegendary`): `dialga`
-   - **Mythical** (`fallbackCryMythical`): `giratina`
-   - **Ultra Beast** (`fallbackCryUltraBeast`): `buzzwole`
-   - **Paradox** (`fallbackCryParadox`): `roaringmoon`
+   - **Legendary** (`fallbackCryLegendary`): `tyranitar`
+   - **Mythical** (`fallbackCryMythical`): `gardevoir`
+   - **Ultra Beast** (`fallbackCryUltraBeast`): `golisopod`
+   - **Paradox** (`fallbackCryParadox`): `salamence`
+   If the configured species is silent too (configs written before 1.7.6), the default species above is used.
 6. **Final safety fallback** — Cobblemon's wild shiny chime (`cobblemon:particle.wild_shiny_chime`).
 
 ---

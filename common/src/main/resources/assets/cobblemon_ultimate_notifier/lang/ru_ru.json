@@ -120,7 +120,7 @@
   "cobblemon_ultimate_notifier.configuration.silentCryFallback": "Замена для пустых криков",
   "cobblemon_ultimate_notifier.configuration.silentCryFallback.tooltip": "У многих видов в базовом Cobblemon вместо крика пустой файл-заглушка. Проигрывать запасной крик, если ресурспак его не заменил.",
   "cobblemon_ultimate_notifier.configuration.customFallbackSound": "Свой запасной звук",
-  "cobblemon_ultimate_notifier.configuration.customFallbackSound.tooltip": "Необязательный id звука (например cobblemon:pokemon.dialga.cry) вместо пустого крика. Оставь пустым, чтобы не использовать.",
+  "cobblemon_ultimate_notifier.configuration.customFallbackSound.tooltip": "Необязательный id звука (например cobblemon:pokemon.tyranitar.cry) вместо пустого крика. Оставь пустым, чтобы не использовать.",
   "cobblemon_ultimate_notifier.configuration.fallbackCryLegendary": "Запасной вид: легендарные",
   "cobblemon_ultimate_notifier.configuration.fallbackCryLegendary.tooltip": "Вид покемона, чей крик звучит, если у легендарного пустой крик.",
   "cobblemon_ultimate_notifier.configuration.fallbackCryMythical": "Запасной вид: мифические",

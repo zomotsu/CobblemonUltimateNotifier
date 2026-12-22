@@ -33,11 +33,17 @@ public final class Cries {
         return candidates(pokemon, null);
     }
 
-    /** Related species whose real cry stands in for a silent one, by species-name prefix. */
+    /**
+     * Species whose cry stands in for a silent one, by species-name prefix. Base Cobblemon has only silent
+     * placeholders for every legendary, mythical, Ultra Beast and Paradox cry, so these are ordinary Pokemon.
+     */
     private static final java.util.Map<String, String> RELATED = java.util.Map.of(
-            "iron", "ironhands", "tapu", "zeraora", "regi", "registeel", "ultra", "buzzwole");
+            "iron", "metagross", "tapu", "ampharos", "regi", "golurk", "ultra", "vikavolt");
 
-    /** Fallback cries after the species' own: custom sound, a related species, then the group's fallback. */
+    /**
+     * Fallback cries after the species' own: custom sound, a related species, the group's species from the config, then a
+     * built-in one: configs written before 1.7.6 name species whose cry is silent (dialga and others).
+     */
     public static List<ResourceLocation> fallbacks(String species, SpawnWatcher.Kind kind) {
         List<ResourceLocation> result = new ArrayList<>();
         if (kind == null || !NotifierConfig.SILENT_CRY_FALLBACK.get()) {
@@ -61,7 +67,18 @@ public final class Cries {
             case ULTRA_BEAST -> NotifierConfig.FALLBACK_ULTRA_BEAST.get();
             case PARADOX -> NotifierConfig.FALLBACK_PARADOX.get();
         }));
+        add(result, NotifySound.knownCry(builtInFallback(kind)));
         return result;
+    }
+
+    /** The species of a group whose cry is included in base Cobblemon; also the default of the config. */
+    static String builtInFallback(SpawnWatcher.Kind kind) {
+        return switch (kind) {
+            case LEGENDARY -> NotifierConfig.CRY_LEGENDARY;
+            case MYTHICAL -> NotifierConfig.CRY_MYTHICAL;
+            case ULTRA_BEAST -> NotifierConfig.CRY_ULTRA_BEAST;
+            case PARADOX -> NotifierConfig.CRY_PARADOX;
+        };
     }
 
     public static List<ResourceLocation> candidates(Pokemon pokemon, SpawnWatcher.Kind kind) {

@@ -141,4 +141,39 @@ public final class FabricNotifierGameTests implements FabricGameTest {
         };
         return player;
     }
+
+    /**
+     * Every special Pokemon with a silent cry gets a real one from the Cobblemon jar, not the chime: with the default
+     * config, and with the species that configs written before 1.7.6 hold (their cries are silent).
+     */
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void silentCriesResolveToRealOnes(GameTestHelper helper) {
+        List<String> problems = new java.util.ArrayList<>();
+        var settings = List.of(NotifierConfig.FALLBACK_LEGENDARY, NotifierConfig.FALLBACK_MYTHICAL,
+                NotifierConfig.FALLBACK_ULTRA_BEAST, NotifierConfig.FALLBACK_PARADOX);
+        List<String> before = settings.stream().map(setting -> setting.get()).toList();
+        List<String> defaults = settings.stream().map(setting -> setting.getDefault()).toList();
+        try {
+            for (List<String> values : List.of(defaults, List.of("dialga", "giratina", "buzzwole", "roaringmoon"))) {
+                for (int i = 0; i < values.size(); i++) {
+                    settings.get(i).set(values.get(i));
+                }
+                for (SpawnWatcher.Kind kind : SpawnWatcher.Kind.values()) {
+                    for (String id : List.of("dialga", "mew", "ironhands", "tapukoko", "regice", "ultranecrozma")) {
+                        String cry = io.github.zomotsu.ultimatenotifier.Cries.serverChoice(
+                                io.github.zomotsu.ultimatenotifier.Cries.fallbacks(id, kind)).toString();
+                        if (!cry.endsWith(".cry")) {
+                            problems.add(values.get(0) + "/" + kind + "/" + id + ": " + cry);
+                        }
+                    }
+                }
+            }
+        } finally {
+            for (int i = 0; i < before.size(); i++) {
+                settings.get(i).set(before.get(i));
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "no real cry: " + problems);
+        helper.succeed();
+    }
 }

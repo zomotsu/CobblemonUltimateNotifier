@@ -3,6 +3,12 @@ package io.github.zomotsu.ultimatenotifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class NotifierConfig {
+    /** Species whose cries are included in base Cobblemon, one for each group. */
+    static final String CRY_LEGENDARY = "tyranitar";
+    static final String CRY_MYTHICAL = "gardevoir";
+    static final String CRY_ULTRA_BEAST = "golisopod";
+    static final String CRY_PARADOX = "salamence";
+
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.BooleanValue ENABLED = BUILDER
@@ -122,20 +128,20 @@ public final class NotifierConfig {
             .comment("Many species have a silent placeholder file as their cry in base Cobblemon. true: play a fallback cry instead")
             .define("silentCryFallback", true);
     public static final ModConfigSpec.ConfigValue<String> CUSTOM_FALLBACK_SOUND = BUILDER
-            .comment("Custom sound ID played instead of a silent cry (e.g. cobblemon:pokemon.dialga.cry); empty: not used")
+            .comment("Custom sound ID played instead of a silent cry (e.g. cobblemon:pokemon.tyranitar.cry); empty: not used")
             .define("customFallbackSound", "");
     public static final ModConfigSpec.ConfigValue<String> FALLBACK_LEGENDARY = BUILDER
             .comment("Fallback cry species for legendary Pokemon")
-            .define("fallbackCryLegendary", "dialga");
+            .define("fallbackCryLegendary", CRY_LEGENDARY);
     public static final ModConfigSpec.ConfigValue<String> FALLBACK_MYTHICAL = BUILDER
             .comment("Fallback cry species for mythical Pokemon")
-            .define("fallbackCryMythical", "giratina");
+            .define("fallbackCryMythical", CRY_MYTHICAL);
     public static final ModConfigSpec.ConfigValue<String> FALLBACK_ULTRA_BEAST = BUILDER
             .comment("Fallback cry species for Ultra Beasts")
-            .define("fallbackCryUltraBeast", "buzzwole");
+            .define("fallbackCryUltraBeast", CRY_ULTRA_BEAST);
     public static final ModConfigSpec.ConfigValue<String> FALLBACK_PARADOX = BUILDER
             .comment("Fallback cry species for Paradox Pokemon")
-            .define("fallbackCryParadox", "roaringmoon");
+            .define("fallbackCryParadox", CRY_PARADOX);
 
     static {
         BUILDER.pop();
