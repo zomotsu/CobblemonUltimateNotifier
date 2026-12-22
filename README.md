@@ -1,6 +1,6 @@
 # Cobblemon Ultimate Notifier
 
-**Cobblemon Ultimate Notifier** (`cobblemon_ultimate_notifier`) is a NeoForge 1.21.1 mod for **Cobblemon 1.8.x** that alerts players when rare wild Pokémon appear — combining directional in-world cries, smart audio fallbacks, customizable chat alerts, an optional biome overlay for **Wandering Traveler**, and hidden progression advancements for modpack quests.
+**Cobblemon Ultimate Notifier** (`cobblemon_ultimate_notifier`) is a Minecraft 1.21.1 mod for **NeoForge and Fabric** and **Cobblemon 1.8.x** that alerts players when rare wild Pokémon appear — combining directional in-world cries, smart audio fallbacks, customizable chat alerts, an optional biome overlay for **Wandering Traveler**, and hidden progression advancements for modpack quests.
 
 ---
 
@@ -19,7 +19,7 @@
   - Each category (`Legendary`, `Mythical`, `Ultra Beasts`, `Paradox`) has independent chat (`DEFAULT`, `OFF`, `HIDDEN`, `NAMED`) and cry switches.
 - **Two-Tier Host & Player Configuration**
   - **Host config** (`config/cobblemon_ultimate_notifier-common.toml`): controls which categories are announced, chat/cry behavior, cry radius, and whether coordinates, biomes, or cross-dimension notifications are permitted at all.
-  - **Client config** (`config/cobblemon_ultimate_notifier-client.toml` & NeoForge in-game **Config** button): lets each player with the mod toggle notifications, filter categories/dimensions, hide coordinates or biome lines, pick their preferred notification sound and volume, and customize per-category name colours — always within the limits allowed by the host.
+  - **Client config** (`config/cobblemon_ultimate_notifier-client.toml` and the in-game config screen: the **Config** button in the NeoForge mod list, or Mod Menu on Fabric): lets each player with the mod toggle notifications, filter categories/dimensions, hide coordinates or biome lines, pick their preferred notification sound and volume, and customize per-category name colours — always within the limits allowed by the host.
 - **Optional Wandering Traveler Integration (`1.6.0+`)**
   - Displays a stylized 3D-lettered list of rare Pokémon that can spawn in the current biome directly beneath (or above, depending on anchor) **Wandering Traveler**'s biome title banner.
   - Computed dynamically on the server from Cobblemon's live world spawn pool (respecting custom datapacks and `/reload`) and filtered per player on the client.
@@ -72,7 +72,7 @@ For integration with quest mods (such as **FTB Quests**), the mod includes **11 
 
 ### Caught Species Milestones (7 Advancements)
 
-Tracked per player in persistent player NBT (`PlayerPersisted -> cobblemon_ultimate_notifier`), surviving player death and counting **distinct species** obtained via Poké Ball capture (and raid rewards when **Cobblemon Raid Dens** is installed):
+Tracked per player in persistent player data (NeoForge: player NBT `PlayerPersisted -> cobblemon_ultimate_notifier`; Fabric: a Fabric API data attachment), surviving player death and counting **distinct species** obtained via Poké Ball capture (and raid rewards when **Cobblemon Raid Dens** is installed):
 
 | Advancement ID | Condition |
 | --- | --- |
@@ -100,7 +100,9 @@ Granted to each participating player upon winning a raid against the correspondi
 ## Dependencies
 
 - **Minecraft**: `1.21.1`
-- **NeoForge**: `21.1.267+`
+- **Mod loader**, one of:
+  - **NeoForge** `21.1.267+`
+  - **Fabric Loader** `0.17.2+` with **Fabric API**. Forge Config API Port is bundled in the jar; **Mod Menu** is optional and opens the config screen
 - **Cobblemon** *(required)*: `[1.8.4, 1.9.0)`
 - **Cobblemon Raid Dens** *(optional, server/both)*: `[0.14.4,)`
 - **Wandering Traveler** *(optional, client)*: `1.6.0+` (built against `1.6.0`; if a newer version changes the internals the overlay relies on, the overlay turns itself off with a log warning and the game keeps running)
