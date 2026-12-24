@@ -1,6 +1,10 @@
 package io.github.zomotsu.ultimatenotifier;
 
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.TranslatableEnum;
+
+import java.util.Locale;
 
 public final class NotifierConfig {
     /** Species whose cries are included in base Cobblemon, one for each group. */
@@ -26,39 +30,9 @@ public final class NotifierConfig {
     public static final ModConfigSpec.BooleanValue PARADOX = BUILDER
             .comment("Announce Paradox Pokemon")
             .define("paradox", true);
-    public static final ModConfigSpec.EnumValue<NameColor> LEGENDARY_NAME_COLOR = BUILDER
-            .comment("Name colour of a legendary Pokemon")
-            .defineEnum("legendaryNameColor", NameColor.GOLD);
-    public static final ModConfigSpec.EnumValue<NameColor> MYTHICAL_NAME_COLOR = BUILDER
-            .comment("Name colour of a mythical Pokemon")
-            .defineEnum("mythicalNameColor", NameColor.LIGHT_PURPLE);
-    public static final ModConfigSpec.EnumValue<NameColor> ULTRA_BEAST_NAME_COLOR = BUILDER
-            .comment("Name colour of an Ultra Beast")
-            .defineEnum("ultraBeastNameColor", NameColor.AQUA);
-    public static final ModConfigSpec.EnumValue<NameColor> PARADOX_NAME_COLOR = BUILDER
-            .comment("Name colour of a Paradox Pokemon")
-            .defineEnum("paradoxNameColor", NameColor.GREEN);
     public static final ModConfigSpec.BooleanValue MYTHICAL_AS_LEGENDARY = BUILDER
             .comment("Label mythical Pokemon as legendary")
             .define("mythicalAsLegendary", false);
-    public static final ModConfigSpec.BooleanValue ALL_DIMENSIONS = BUILDER
-            .comment("Also notify players in other dimensions")
-            .define("allDimensions", true);
-    public static final ModConfigSpec.BooleanValue SHOW_COORDINATES = BUILDER
-            .comment("Include coordinates in spawn messages (limits every player)")
-            .define("showCoordinates", false);
-    public static final ModConfigSpec.BooleanValue SHOW_BIOME = BUILDER
-            .comment("Include biome in spawn messages (limits every player)")
-            .define("showBiome", false);
-    public static final ModConfigSpec.BooleanValue SOUND = BUILDER
-            .comment("Play a notification sound")
-            .define("sound", true);
-    public static final ModConfigSpec.EnumValue<NotifySound> SOUND_TYPE = BUILDER
-            .comment("Which sound to play (POKEMON_CRY plays the species cry, or the shiny chime if unavailable)")
-            .defineEnum("soundType", NotifySound.POKEMON_CRY);
-    public static final ModConfigSpec.IntValue SOUND_VOLUME = BUILDER
-            .comment("Sound volume in percent")
-            .defineInRange("soundVolume", 70, 0, 100);
 
     /* How a spawn is announced: chat, the cry and its single repeat. Only real spawns; the biome list is not affected. */
     static {
@@ -74,7 +48,14 @@ public final class NotifierConfig {
             .define("showPokemonName", false);
 
     /** How a group is announced in chat. DEFAULT follows showChatMessage / showPokemonName. */
-    public enum ChatMode { DEFAULT, OFF, HIDDEN, NAMED }
+    public enum ChatMode implements TranslatableEnum {
+        DEFAULT, OFF, HIDDEN, NAMED;
+
+        @Override
+        public Component getTranslatedName() {
+            return Component.translatable(Notifier.MODID + ".configuration.chatMode." + name().toLowerCase(Locale.ROOT));
+        }
+    }
 
     public static final ModConfigSpec.EnumValue<ChatMode> LEGENDARY_CHAT = BUILDER
             .comment("Chat for legendary Pokemon: DEFAULT (follow the two settings above), OFF, HIDDEN (no name), NAMED")
@@ -88,6 +69,9 @@ public final class NotifierConfig {
     public static final ModConfigSpec.EnumValue<ChatMode> PARADOX_CHAT = BUILDER
             .comment("Chat for Paradox Pokemon: DEFAULT, OFF, HIDDEN, NAMED")
             .defineEnum("paradoxChat", ChatMode.DEFAULT);
+    public static final ModConfigSpec.BooleanValue PLAY_POKEMON_CRY = BUILDER
+            .comment("Play the cry of the spawned Pokemon to nearby players")
+            .define("playPokemonCry", true);
     public static final ModConfigSpec.BooleanValue LEGENDARY_CRY = BUILDER
             .comment("Cry for legendary Pokemon (requires playPokemonCry)")
             .define("legendaryCry", true);
@@ -100,9 +84,6 @@ public final class NotifierConfig {
     public static final ModConfigSpec.BooleanValue PARADOX_CRY = BUILDER
             .comment("Cry for Paradox Pokemon (requires playPokemonCry)")
             .define("paradoxCry", true);
-    public static final ModConfigSpec.BooleanValue PLAY_POKEMON_CRY = BUILDER
-            .comment("Play the cry of the spawned Pokemon to nearby players")
-            .define("playPokemonCry", true);
     public static final ModConfigSpec.BooleanValue DIRECTIONAL_CRY = BUILDER
             .comment("true: the cry sounds 10 blocks from the player towards the Pokemon; false: right at the player")
             .define("directionalCry", true);
@@ -147,7 +128,38 @@ public final class NotifierConfig {
         BUILDER.pop();
     }
 
-    static final ModConfigSpec SPEC = BUILDER.build();
+    public static final ModConfigSpec.BooleanValue ALL_DIMENSIONS = BUILDER
+            .comment("Also notify players in other dimensions")
+            .define("allDimensions", true);
+    public static final ModConfigSpec.BooleanValue SHOW_COORDINATES = BUILDER
+            .comment("Include coordinates in spawn messages (limits every player)")
+            .define("showCoordinates", false);
+    public static final ModConfigSpec.BooleanValue SHOW_BIOME = BUILDER
+            .comment("Include biome in spawn messages (limits every player)")
+            .define("showBiome", false);
+    public static final ModConfigSpec.BooleanValue SOUND = BUILDER
+            .comment("Play a notification sound")
+            .define("sound", true);
+    public static final ModConfigSpec.EnumValue<NotifySound> SOUND_TYPE = BUILDER
+            .comment("Which sound to play (POKEMON_CRY plays the species cry, or the shiny chime if unavailable)")
+            .defineEnum("soundType", NotifySound.POKEMON_CRY);
+    public static final ModConfigSpec.IntValue SOUND_VOLUME = BUILDER
+            .comment("Sound volume in percent")
+            .defineInRange("soundVolume", 70, 0, 100);
+    public static final ModConfigSpec.EnumValue<NameColor> LEGENDARY_NAME_COLOR = BUILDER
+            .comment("Name colour of a legendary Pokemon")
+            .defineEnum("legendaryNameColor", NameColor.GOLD);
+    public static final ModConfigSpec.EnumValue<NameColor> MYTHICAL_NAME_COLOR = BUILDER
+            .comment("Name colour of a mythical Pokemon")
+            .defineEnum("mythicalNameColor", NameColor.LIGHT_PURPLE);
+    public static final ModConfigSpec.EnumValue<NameColor> ULTRA_BEAST_NAME_COLOR = BUILDER
+            .comment("Name colour of an Ultra Beast")
+            .defineEnum("ultraBeastNameColor", NameColor.AQUA);
+    public static final ModConfigSpec.EnumValue<NameColor> PARADOX_NAME_COLOR = BUILDER
+            .comment("Name colour of a Paradox Pokemon")
+            .defineEnum("paradoxNameColor", NameColor.GREEN);
+
+    public static final ModConfigSpec SPEC = BUILDER.build();
 
     private NotifierConfig() {
     }

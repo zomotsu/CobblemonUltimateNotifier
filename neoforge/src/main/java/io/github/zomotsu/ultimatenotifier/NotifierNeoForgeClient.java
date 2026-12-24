@@ -23,7 +23,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class NotifierNeoForgeClient {
     public NotifierNeoForgeClient(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, NotifierClientConfig.SPEC);
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ConfigurationScreen(mod, parent, SettingsScreen::new));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientBiomeRares.clear());
         // F3+T or a changed resource pack list may swap silent placeholder cries for real ones, or back.
         modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(

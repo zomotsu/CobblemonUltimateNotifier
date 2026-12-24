@@ -29,6 +29,7 @@ import io.github.zomotsu.ultimatenotifier.BiomeRares;
 import io.github.zomotsu.ultimatenotifier.Cries;
 import io.github.zomotsu.ultimatenotifier.Messages;
 import io.github.zomotsu.ultimatenotifier.NameColor;
+import io.github.zomotsu.ultimatenotifier.NotifierClientConfig;
 import io.github.zomotsu.ultimatenotifier.NotifierConfig;
 import io.github.zomotsu.ultimatenotifier.NotifierNetwork;
 import io.github.zomotsu.ultimatenotifier.NotifySound;
@@ -58,6 +59,33 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @PrefixGameTestTemplate(false)
 public final class NotifierGameTests {
     private static final List<SpawnWatcher.Announcement> SEEN = new CopyOnWriteArrayList<>();
+
+    /** Every option has a short name (the config screen cuts longer ones) and a description in both languages. */
+    @GameTest(template = "empty")
+    public static void settingsAreReadable(GameTestHelper helper) throws java.io.IOException {
+        var specs = List.of(NotifierConfig.SPEC.getSpec(), NotifierClientConfig.SPEC.getSpec());
+        for (String lang : List.of("en_us", "ru_ru")) {
+            var texts = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(net.neoforged.fml.ModList.get()
+                    .getModFileById("cobblemon_ultimate_notifier").getFile()
+                    .findResource("assets", "cobblemon_ultimate_notifier", "lang", lang + ".json"))).getAsJsonObject();
+            for (var spec : specs) {
+                readable(helper, texts, spec, lang);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static void readable(GameTestHelper helper, com.google.gson.JsonObject texts,
+                                 com.electronwill.nightconfig.core.UnmodifiableConfig spec, String lang) {
+        for (var entry : spec.entrySet()) {
+            String key = "cobblemon_ultimate_notifier.configuration." + entry.getKey();
+            helper.assertTrue(texts.has(key) && texts.has(key + ".tooltip"), lang + ": no text for " + entry.getKey());
+            helper.assertTrue(texts.get(key).getAsString().length() <= 25, lang + ": too long: " + texts.get(key));
+            if (entry.getRawValue() instanceof com.electronwill.nightconfig.core.UnmodifiableConfig section) {
+                readable(helper, texts, section, lang);
+            }
+        }
+    }
 
     private static void spawn(GameTestHelper helper, String properties) {
         PokemonEntity entity = PokemonProperties.Companion.parse(properties).createEntity(helper.getLevel());

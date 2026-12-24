@@ -78,7 +78,7 @@ public final class NotifierClientConfig {
         BUILDER.pop();
     }
 
-    static final ModConfigSpec SPEC = BUILDER.build();
+    public static final ModConfigSpec SPEC = BUILDER.build();
 
     private NotifierClientConfig() {
     }
