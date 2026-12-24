@@ -44,6 +44,7 @@ public final class NotifierFabric implements ModInitializer {
         // Fabric channels are optional: players without the mod can still join.
         PayloadTypeRegistry.playS2C().register(SpawnInfo.TYPE, SpawnInfo.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(CryPayload.TYPE, CryPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(GlowPayload.TYPE, GlowPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(BiomeRares.TYPE, BiomeRares.STREAM_CODEC);
 
         ServerTickEvents.END_SERVER_TICK.register(WATCHER::onServerTick);

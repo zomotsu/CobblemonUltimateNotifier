@@ -22,6 +22,8 @@ public final class NotifierClientConfig {
             .comment("Show Ultra Beasts").define("showUltraBeast", true);
     public static final ModConfigSpec.BooleanValue SHOW_PARADOX = BUILDER
             .comment("Show Paradox Pokemon").define("showParadox", true);
+    public static final ModConfigSpec.BooleanValue CRY_GLOW = BUILDER
+            .comment("A soft glow at the edge of the screen, on the side the cry came from").define("cryGlow", true);
     public static final ModConfigSpec.BooleanValue OTHER_DIMENSIONS = BUILDER
             .comment("Show spawns from other dimensions").define("otherDimensions", true);
     public static final ModConfigSpec.BooleanValue COORDINATES = BUILDER

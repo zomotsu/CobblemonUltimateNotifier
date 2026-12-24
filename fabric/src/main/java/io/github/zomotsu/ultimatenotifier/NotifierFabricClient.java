@@ -28,10 +28,15 @@ public final class NotifierFabricClient implements ClientModInitializer {
         // Fabric runs these on the client main thread.
         ClientPlayNetworking.registerGlobalReceiver(SpawnInfo.TYPE, (info, context) -> NotifierNetwork.onSpawn(info));
         ClientPlayNetworking.registerGlobalReceiver(CryPayload.TYPE, (cry, context) -> NotifierNetwork.onCry(cry));
+        ClientPlayNetworking.registerGlobalReceiver(GlowPayload.TYPE, (glow, context) -> NotifierNetwork.onGlow(glow));
         ClientPlayNetworking.registerGlobalReceiver(BiomeRares.TYPE,
                 (rares, context) -> NotifierNetwork.onBiomeRares(rares));
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientBiomeRares.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ClientBiomeRares.clear();
+            CryGlow.clear();
+        });
+        HudRenderCallback.EVENT.register(CryGlow::render);
 
         // F3+T or a changed resource pack list may swap silent placeholder cries for real ones, or back.
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(

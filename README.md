@@ -14,6 +14,9 @@
   - Plays the spawned Pokémon's cry to players within a configurable radius (`cryRadius`, default `256` blocks, or `-1` for the whole dimension).
   - **Directional audio** (`directionalCry`): places the sound 10 blocks from the listener towards the Pokémon with distance-attenuation compensation so players wearing headphones can hear which direction the cry came from at consistent volume.
   - **Quiet repeat cry** (`enableRepeatCry`): repeats the cry once (default after `60` seconds at `55%` volume) if the Pokémon is still wild, alive, not in battle, and no player has come within `repeatCryCancelDistance` (`16` blocks).
+- **Glow on a Cry**
+  - With the cry, the edge of the screen glows softly for a few seconds on the side of the Pokémon, and follows that side as you turn. The colour tells the category; no name, no coordinates.
+  - Works with the sound off too. Each player can turn it off (`cryGlow` in the client config). Both the server and the player need the mod.
 - **Flexible Chat Modes (Atmospheric or Explicit)**
   - Supports silent cry-only hunts, atmospheric unnamed alerts (*"A powerful cry echoes nearby..."* with no species, level, shiny star, or group spoilers), or full named announcements with level, shiny `★` indicator, optional coordinates, biome, and dimension lines.
   - Each category (`Legendary`, `Mythical`, `Ultra Beasts`, `Paradox`) has independent chat (`DEFAULT`, `OFF`, `HIDDEN`, `NAMED`) and cry switches.
@@ -28,7 +31,7 @@
 
 ## Server-Side Operation (No Client Mod Required)
 
-`Cobblemon Ultimate Notifier` registers all custom network payloads (`spawn_v3`, `cry_v1`, `biome_rares`) as **optional**:
+`Cobblemon Ultimate Notifier` registers all custom network payloads (`spawn_v3`, `cry_v1`, `glow_v1`, `biome_rares`) as **optional**:
 
 - **Vanilla + Cobblemon clients without this mod installed can join the server normally.**
 - When a spawn occurs, the server checks whether each recipient has the mod's network channels:

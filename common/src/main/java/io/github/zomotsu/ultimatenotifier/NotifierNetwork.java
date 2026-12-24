@@ -46,6 +46,13 @@ public final class NotifierNetwork {
         Platform.get().send(player, cry);
     }
 
+    /** Only for a client that knows it: the glow is an extra to the cry. */
+    static void sendGlow(ServerPlayer player, GlowPayload glow) {
+        if (canSend(player, GlowPayload.TYPE)) {
+            Platform.get().send(player, glow);
+        }
+    }
+
     static void sendBiomeRares(ServerPlayer player, BiomeRares rares) {
         if (canReceiveBiomeRares(player)) {
             Platform.get().send(player, rares);
@@ -60,6 +67,10 @@ public final class NotifierNetwork {
 
     static void onCry(CryPayload cry) {
         ClientNotifications.playCry(cry);
+    }
+
+    static void onGlow(GlowPayload glow) {
+        CryGlow.show(glow);
     }
 
     static void onBiomeRares(BiomeRares rares) {

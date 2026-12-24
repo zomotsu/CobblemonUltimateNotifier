@@ -157,7 +157,7 @@ public final class SpawnWatcher {
     }
 
     /** A cry repeated once if nobody found the Pokemon. No reference to the entity: it is looked up by UUID. */
-    private record RepeatCry(ResourceKey<Level> dimension, UUID entity, int dueTick, List<ResourceLocation> sounds,
+    private record RepeatCry(ResourceKey<Level> dimension, UUID entity, int dueTick, Kind kind, List<ResourceLocation> sounds,
                              ResourceLocation serverSound) {
     }
 
@@ -266,12 +266,12 @@ public final class SpawnWatcher {
         if (cryId != null) {
             Vec3 source = entity.getEyePosition();
             for (ServerPlayer player : playersInCryRange(level, source)) {
-                sendCry(player, cries, cryId, source, cryGain, false);
+                sendCry(player, kind.get(), cries, cryId, source, cryGain, false);
                 heard.add(player.getUUID());
             }
             if (NotifierConfig.ENABLE_REPEAT_CRY.get()) {
                 repeats.add(new RepeatCry(level.dimension(), entity.getUUID(),
-                        server.getTickCount() + NotifierConfig.REPEAT_CRY_DELAY_SECONDS.get() * 20, cries, cryId));
+                        server.getTickCount() + NotifierConfig.REPEAT_CRY_DELAY_SECONDS.get() * 20, kind.get(), cries, cryId));
             }
         }
 
@@ -329,7 +329,7 @@ public final class SpawnWatcher {
         }
         List<ServerPlayer> players = playersInCryRange(level, source);
         for (ServerPlayer player : players) {
-            sendCry(player, task.sounds(), task.serverSound(), source, gain, true);
+            sendCry(player, task.kind(), task.sounds(), task.serverSound(), source, gain, true);
         }
         BlockPos pos = entity.blockPosition();
         Notifier.LOGGER.info("Repeated the cry of {} at {} {} {} for {} player(s)",
@@ -353,8 +353,8 @@ public final class SpawnWatcher {
      * Sends one cry. A client with the mod gets the candidates and picks the sound it has; any other client gets a
      * plain sound packet with the cry the server found in the mod jars (the chime if none), placed the same way.
      */
-    private static void sendCry(ServerPlayer player, List<ResourceLocation> sounds, ResourceLocation serverSound,
-                                Vec3 source, float gain, boolean isRepeat) {
+    private static void sendCry(ServerPlayer player, Kind kind, List<ResourceLocation> sounds,
+                                ResourceLocation serverSound, Vec3 source, float gain, boolean isRepeat) {
         boolean directional = NotifierConfig.DIRECTIONAL_CRY.get();
         if (NotifierNetwork.canReceiveCry(player)) {
             NotifierNetwork.sendCry(player, new CryPayload(sounds, source, gain, directional));
@@ -365,6 +365,7 @@ public final class SpawnWatcher {
                     placement.point().x, placement.point().y, placement.point().z, placement.volume(), 1.0F,
                     player.getRandom().nextLong()));
         }
+        NotifierNetwork.sendGlow(player, new GlowPayload(kind, source, directional, isRepeat));
         cryListener.accept(player, isRepeat);
     }
 

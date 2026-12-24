@@ -27,6 +27,7 @@ import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import io.netty.buffer.Unpooled;
 import io.github.zomotsu.ultimatenotifier.BiomeRares;
 import io.github.zomotsu.ultimatenotifier.Cries;
+import io.github.zomotsu.ultimatenotifier.GlowPayload;
 import io.github.zomotsu.ultimatenotifier.Messages;
 import io.github.zomotsu.ultimatenotifier.NameColor;
 import io.github.zomotsu.ultimatenotifier.NotifierClientConfig;
@@ -434,6 +435,30 @@ public final class NotifierGameTests {
             helper.assertTrue(buf.readableBytes() == 0, "bytes left after decoding: " + buf.readableBytes());
             helper.assertTrue(back.equals(info), "payload changed: " + info + " -> " + back);
         }
+        helper.succeed();
+    }
+
+    /** The glow reaches a client unchanged, points to the side of the Pokemon and fades in and out. */
+    @GameTest(template = "empty")
+    public static void glowPointsToThePokemon(GameTestHelper helper) {
+        GlowPayload glow = new GlowPayload(SpawnWatcher.Kind.MYTHICAL, new Vec3(1.5, -20, 300), true, true);
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        GlowPayload.STREAM_CODEC.encode(buf, glow);
+        helper.assertTrue(GlowPayload.STREAM_CODEC.decode(buf).equals(glow) && buf.readableBytes() == 0, "payload changed");
+
+        // Yaw 0 looks south (+z), so west (-x) is on the right; yaw 90 looks west.
+        Vec3 viewer = new Vec3(10, 64, 10);
+        float[][] cases = {{0, 0, 50, 0}, {0, -50, 0, 90}, {0, 0, -50, 180}, {0, 50, 0, 270}, {90, -50, 0, 0},
+                {-630, -50, 0, 0}, {90, 0, -50, 90}};
+        for (float[] c : cases) {
+            float bearing = GlowPayload.bearing(viewer, c[0], viewer.add(c[1], 7, c[2]));
+            helper.assertTrue(Math.abs(net.minecraft.util.Mth.degreesDifference(bearing, c[3])) < 0.01F,
+                    "yaw " + c[0] + ", towards " + c[1] + " " + c[2] + ": " + bearing + ", expected " + c[3]);
+        }
+        helper.assertTrue(GlowPayload.spread(0) > 0.99F && GlowPayload.spread(360) > 0.99F
+                && GlowPayload.spread(90) < 0.1F && GlowPayload.spread(180) < 0.01F, "the glow is not on one side");
+        helper.assertTrue(GlowPayload.brightness(0) == 0F && GlowPayload.brightness(GlowPayload.MILLIS) == 0F
+                && GlowPayload.brightness(630) > 0.99F, "brightness over time");
         helper.succeed();
     }
 

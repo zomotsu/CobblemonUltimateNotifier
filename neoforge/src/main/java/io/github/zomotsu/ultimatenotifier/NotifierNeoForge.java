@@ -66,6 +66,12 @@ public final class NotifierNeoForge {
                         NotifierNetwork.onCry(cry);
                     }
                 });
+        event.registrar(NotifierNetwork.VERSION).optional().playToClient(GlowPayload.TYPE, GlowPayload.STREAM_CODEC,
+                (glow, context) -> {
+                    if (FMLEnvironment.dist.isClient()) {
+                        NotifierNetwork.onGlow(glow);
+                    }
+                });
         event.registrar(NotifierNetwork.VERSION).optional().playToClient(BiomeRares.TYPE, BiomeRares.STREAM_CODEC,
                 (rares, context) -> {
                     if (FMLEnvironment.dist.isClient()) {
