@@ -104,6 +104,22 @@ public final class Messages {
         return message;
     }
 
+    /** The message about a Pokemon of the player's own list. Only clients with the mod show it. */
+    public static MutableComponent watched(WatchedSpawn spawn, ChatFormatting color, boolean coordinates, boolean biome) {
+        Component name = Component.empty().append(spawn.name()).append(spawn.shiny() ? " ★" : "").withStyle(color);
+        MutableComponent message = Component.translatable(Notifier.MODID + (spawn.shiny() ? ".spawn.shiny" : ".spawn.watched"),
+                name, spawn.level());
+        if (coordinates) {
+            spawn.pos().ifPresent(pos -> message.append("\n").append(Component.translatable(Notifier.MODID + ".coords",
+                    pos.getX(), pos.getY(), pos.getZ()).withStyle(ChatFormatting.WHITE)));
+        }
+        if (biome) {
+            spawn.biome().ifPresent(id -> message.append("\n").append(Component.translatable(Notifier.MODID + ".biome",
+                    Component.translatable(Util.makeDescriptionId("biome", id))).withStyle(ChatFormatting.GRAY)));
+        }
+        return message;
+    }
+
     static Component dimensionName(ResourceLocation dimension) {
         return dimensionName(dimension, false);
     }

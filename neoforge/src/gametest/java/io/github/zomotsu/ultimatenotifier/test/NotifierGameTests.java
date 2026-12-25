@@ -36,6 +36,9 @@ import io.github.zomotsu.ultimatenotifier.NotifierNetwork;
 import io.github.zomotsu.ultimatenotifier.NotifySound;
 import io.github.zomotsu.ultimatenotifier.SpawnInfo;
 import io.github.zomotsu.ultimatenotifier.SpawnWatcher;
+import io.github.zomotsu.ultimatenotifier.WatchNames;
+import io.github.zomotsu.ultimatenotifier.WatchPayload;
+import io.github.zomotsu.ultimatenotifier.WatchedSpawn;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -460,6 +463,92 @@ public final class NotifierGameTests {
         helper.assertTrue(GlowPayload.brightness(0) == 0F && GlowPayload.brightness(GlowPayload.MILLIS) == 0F
                 && GlowPayload.brightness(630) > 0.99F, "brightness over time");
         helper.succeed();
+    }
+
+    /** A player's own list: names in any spelling, only what was asked for, and never what the host decides about. */
+    // Own batch: it changes global settings and hooks.
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ownList")
+    public static void ownListTellsOnlyWhatWasAsked(GameTestHelper helper) {
+        var index = WatchNames.index();
+        var typed = WatchNames.resolve(List.of("Eevee, mr mime", "cobblemon:DITTO", " ", "Nidoran♀", "pikachoo", "Mewtwo"), index);
+        Set<ResourceLocation> expected = java.util.stream.Stream.of("eevee", "mrmime", "ditto", "nidoranf", "mewtwo")
+                .map(id -> ResourceLocation.fromNamespaceAndPath("cobblemon", id)).collect(java.util.stream.Collectors.toSet());
+        helper.assertTrue(typed.species().equals(expected) && typed.unknown().equals(List.of("pikachoo")), "typed names: " + typed);
+        for (Species species : PokemonSpecies.getSpecies()) {
+            ResourceLocation id = species.getResourceIdentifier();
+            helper.assertTrue(WatchNames.resolve(List.of(id.getPath()), index).species().equals(Set.of(id)), "cannot type " + id);
+        }
+
+        ServerPlayer player = testPlayer(helper, "ListTester");
+        BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
+        player.moveTo(at.getX(), at.getY(), at.getZ());
+        helper.getLevel().addNewPlayer(player);
+        List<WatchedSpawn> told = new CopyOnWriteArrayList<>();
+        SpawnWatcher.watchedListener = (target, spawn) -> {
+            if (target == player) {
+                told.add(spawn);
+            }
+        };
+        SpawnWatcher.onWatchList(player, roundTrip(helper, WatchPayload.STREAM_CODEC, new WatchPayload(false, typed.species())));
+        helper.runAtTickTime(1, () -> {
+            spawn(helper, "eevee level=12 shiny=false");
+            spawn(helper, "pikachu level=12 shiny=true");
+            spawn(helper, "mewtwo level=50");
+            spawn(helper, "ditto level=9 uncatchable=true");
+        });
+        helper.runAtTickTime(20, () -> {
+            helper.assertTrue(told.size() == 1 && told.get(0).species().getPath().equals("eevee")
+                    && told.get(0).level() == 12 && !told.get(0).shiny(), "list only: " + told);
+            helper.assertTrue(told.get(0).pos().isEmpty() && told.get(0).biome().isEmpty(), "hidden place was sent: " + told);
+            helper.assertTrue(roundTrip(helper, WatchedSpawn.STREAM_CODEC, told.get(0)).toString().equals(told.get(0).toString()),
+                    "payload changed");
+            told.clear();
+            SpawnWatcher.onWatchList(player, new WatchPayload(true, Set.of()));
+            spawn(helper, "eevee level=12 shiny=false");
+            spawn(helper, "pikachu level=13 shiny=true");
+            spawn(helper, "mewtwo level=50 shiny=true");
+        });
+        helper.runAtTickTime(40, () -> {
+            helper.assertTrue(told.size() == 1 && told.get(0).species().getPath().equals("pikachu") && told.get(0).shiny(),
+                    "shiny only: " + told);
+            Component message = Messages.watched(told.get(0), ChatFormatting.YELLOW, true, true);
+            helper.assertTrue(keys(message).contains("cobblemon_ultimate_notifier.spawn.shiny")
+                    && !message.getString().contains("\n"), "message: " + message.getString());
+            told.clear();
+            NotifierConfig.PERSONAL_LISTS.set(false);
+            spawn(helper, "pikachu level=13 shiny=true");
+        });
+        helper.runAtTickTime(60, () -> {
+            helper.assertTrue(told.isEmpty(), "told although the host said no: " + told);
+            NotifierConfig.PERSONAL_LISTS.set(true);
+            NotifierConfig.LEGENDARY.set(false);
+            SpawnWatcher.onWatchList(player, new WatchPayload(false, typed.species()));
+            spawn(helper, "mewtwo level=50");
+            player.moveTo(at.getX() + 300, at.getY(), at.getZ());
+            spawn(helper, "eevee level=12");
+        });
+        helper.runAtTickTime(80, () -> {
+            try {
+                helper.assertTrue(told.isEmpty(), "a switched-off group or a far Pokemon was told: " + told);
+                helper.assertTrue(!NotifierClientConfig.WATCH_SHINY.getDefault() && NotifierClientConfig.WATCH_SPECIES.getDefault().isEmpty()
+                        && NotifierClientConfig.MESSAGE_PLACE.getDefault() == NotifierClientConfig.MessagePlace.CHAT, "defaults");
+            } finally {
+                NotifierConfig.LEGENDARY.set(true);
+                SpawnWatcher.onWatchList(player, WatchPayload.NOTHING);
+                SpawnWatcher.watchedListener = (target, spawn) -> { };
+                SEEN.clear();
+                helper.getLevel().removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            }
+            helper.succeed();
+        });
+    }
+
+    private static <T> T roundTrip(GameTestHelper helper, net.minecraft.network.codec.StreamCodec<RegistryFriendlyByteBuf, T> codec, T value) {
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        codec.encode(buf, value);
+        T back = codec.decode(buf);
+        helper.assertTrue(buf.readableBytes() == 0, "bytes left: " + buf.readableBytes());
+        return back;
     }
 
     /** A client builds the message by its own settings: name colour, coordinates, biome, dimension line. */

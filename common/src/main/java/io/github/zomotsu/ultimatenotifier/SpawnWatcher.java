@@ -24,10 +24,12 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -161,6 +163,11 @@ public final class SpawnWatcher {
                              ResourceLocation serverSound) {
     }
 
+    /** Test hook: receives every player who was told about a Pokemon of their own list. */
+    public static volatile BiConsumer<ServerPlayer, WatchedSpawn> watchedListener = (player, spawn) -> { };
+
+    private static final Map<UUID, WatchPayload> watching = new ConcurrentHashMap<>();
+
     private final Queue<Pending> pending = new ConcurrentLinkedQueue<>();
     private final Queue<RepeatCry> repeats = new ConcurrentLinkedQueue<>();
 
@@ -213,6 +220,7 @@ public final class SpawnWatcher {
     void onServerStopped() {
         pending.clear();
         repeats.clear();
+        watching.clear();
     }
 
     private void announce(MinecraftServer server, PokemonEntity entity) {
@@ -232,6 +240,7 @@ public final class SpawnWatcher {
         }
         Optional<Kind> kind = classify(pokemon);
         if (kind.isEmpty()) {
+            tellWatchers(level, entity, pokemon);
             return;
         }
         pokemon.getPersistentData().putBoolean(ANNOUNCED_TAG, true);
@@ -297,6 +306,47 @@ public final class SpawnWatcher {
                 player.playNotifySound(sound, SoundSource.MASTER, volume, 1.0F);
             }
             deliveryListener.accept(player, Delivery.CHAT);
+        }
+    }
+
+    /**
+     * Tells the players near an ordinary Pokemon that they asked about it. The rare groups are not looked up here, even
+     * when the host has switched them off: whether to tell about those is up to the host.
+     */
+    private void tellWatchers(ServerLevel level, PokemonEntity entity, Pokemon pokemon) {
+        ResourceLocation species = pokemon.getSpecies().getResourceIdentifier();
+        if (watching.isEmpty() || !NotifierConfig.PERSONAL_LISTS.get()
+                || kindOf(labels(pokemon), species.getPath()).isPresent()) {
+            return;
+        }
+        WatchedSpawn spawn = null;
+        Vec3 source = entity.getEyePosition();
+        for (ServerPlayer player : playersInCryRange(level, source)) {
+            if (!watching.getOrDefault(player.getUUID(), WatchPayload.NOTHING).matches(species, pokemon.getShiny())) {
+                continue;
+            }
+            if (spawn == null) {
+                BlockPos pos = entity.blockPosition();
+                spawn = new WatchedSpawn(species, pokemon.getSpecies().getTranslatedName(), pokemon.getLevel(),
+                        pokemon.getShiny(), source, NotifierConfig.DIRECTIONAL_CRY.get(),
+                        NotifierConfig.SHOW_COORDINATES.get() ? Optional.of(pos) : Optional.empty(),
+                        NotifierConfig.SHOW_BIOME.get() ? level.getBiome(pos).unwrapKey().map(ResourceKey::location)
+                                : Optional.empty());
+                pokemon.getPersistentData().putBoolean(ANNOUNCED_TAG, true);
+            }
+            NotifierNetwork.sendWatched(player, spawn);
+            watchedListener.accept(player, spawn);
+        }
+    }
+
+    /** The list a player's client sent; it replaces the one sent before. */
+    public static void onWatchList(ServerPlayer player, WatchPayload watch) {
+        // Players who left are dropped here: nobody else needs to know when that happened.
+        watching.keySet().removeIf(id -> player.server.getPlayerList().getPlayer(id) == null);
+        if (watch.isEmpty()) {
+            watching.remove(player.getUUID());
+        } else {
+            watching.put(player.getUUID(), watch);
         }
     }
 

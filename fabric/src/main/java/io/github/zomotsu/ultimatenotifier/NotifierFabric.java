@@ -46,6 +46,11 @@ public final class NotifierFabric implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(CryPayload.TYPE, CryPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(GlowPayload.TYPE, GlowPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(BiomeRares.TYPE, BiomeRares.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(WatchedSpawn.TYPE, WatchedSpawn.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(WatchPayload.TYPE, WatchPayload.STREAM_CODEC);
+        // Fabric runs this on the server thread.
+        ServerPlayNetworking.registerGlobalReceiver(WatchPayload.TYPE,
+                (watch, context) -> SpawnWatcher.onWatchList(context.player(), watch));
 
         ServerTickEvents.END_SERVER_TICK.register(WATCHER::onServerTick);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> WATCHER.onServerStopping());

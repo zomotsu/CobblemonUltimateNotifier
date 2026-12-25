@@ -1,6 +1,7 @@
 package io.github.zomotsu.ultimatenotifier;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -25,16 +26,31 @@ final class CryGlow {
     private static final int RINGS = 5;
     private static final int STEPS = 72;
 
-    private static @Nullable GlowPayload current;
+    private record Glow(Vec3 source, boolean directional, float strength, int rgb) {
+    }
+
+    private static @Nullable Glow current;
     private static long startedAt;
 
     private CryGlow() {
     }
 
     static void show(GlowPayload glow) {
-        if (NotifierClientConfig.NOTIFY_ME.get() && NotifierClientConfig.CRY_GLOW.get()
-                && NotifierClientConfig.wants(glow.kind())) {
-            current = glow;
+        if (NotifierClientConfig.wants(glow.kind())) {
+            begin(glow.source(), glow.directional(), glow.isRepeat() ? REPEAT_STRENGTH : STRENGTH,
+                    NotifierClientConfig.nameColor(glow.kind()));
+        }
+    }
+
+    /** For a Pokemon of the player's own list. */
+    static void show(Vec3 source, boolean directional, ChatFormatting color) {
+        begin(source, directional, STRENGTH, color);
+    }
+
+    private static void begin(Vec3 source, boolean directional, float strength, ChatFormatting color) {
+        if (NotifierClientConfig.NOTIFY_ME.get() && NotifierClientConfig.CRY_GLOW.get()) {
+            Integer rgb = color.getColor();
+            current = new Glow(source, directional, strength, rgb == null ? 0xFFFFFF : rgb);
             startedAt = Util.getMillis();
         }
     }
@@ -44,7 +60,7 @@ final class CryGlow {
     }
 
     static void render(GuiGraphics gfx, DeltaTracker delta) {
-        GlowPayload glow = current;
+        Glow glow = current;
         if (glow == null) {
             return;
         }
@@ -62,9 +78,8 @@ final class CryGlow {
         // Right above or below there is no side to show.
         boolean side = glow.directional() && viewer.subtract(glow.source()).horizontalDistanceSqr() > 4;
         float bearing = side ? GlowPayload.bearing(viewer, camera.getYRot(), glow.source()) : 0F;
-        Integer color = NotifierClientConfig.nameColor(glow.kind()).getColor();
-        float alpha = GlowPayload.brightness(age) * (glow.isRepeat() ? REPEAT_STRENGTH : STRENGTH);
-        draw(gfx, color == null ? 0xFFFFFF : color, alpha, side, bearing);
+        float alpha = GlowPayload.brightness(age) * glow.strength();
+        draw(gfx, glow.rgb(), alpha, side, bearing);
     }
 
     private static void draw(GuiGraphics gfx, int rgb, float alpha, boolean side, float bearing) {

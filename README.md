@@ -17,6 +17,11 @@
 - **Glow on a Cry**
   - With the cry, the edge of the screen glows softly for a few seconds on the side of the Pokémon, and follows that side as you turn. The colour tells the category; no name, no coordinates.
   - Works with the sound off too. Each player can turn it off (`cryGlow` in the client config). Both the server and the player need the mod.
+- **Your Own List and Shiny Pokémon**
+  - Each player with the mod can list the Pokémon they look for (`watchSpecies`, names in English or in the language of the game) and turn on every shiny one (`watchShiny`, off by default). Within `cryRadius` they get a message, a sound and the glow, in a colour of their own (`watchColor`).
+  - The four rare categories stay with the host: a list never tells what the host hides. The host can turn the lists off (`personalLists`). Both the server and the player need the mod.
+- **Text Across the Screen**
+  - `messagePlace` in the client config: messages in chat (`CHAT`, the default), in big block letters across the screen (`SCREEN`), or `BOTH`. Messages about the four rare categories come only when the host turned them on (`showChatMessage`), with the name only when `showPokemonName` is on; the list above works without that.
 - **Flexible Chat Modes (Atmospheric or Explicit)**
   - Supports silent cry-only hunts, atmospheric unnamed alerts (*"A powerful cry echoes nearby..."* with no species, level, shiny star, or group spoilers), or full named announcements with level, shiny `★` indicator, optional coordinates, biome, and dimension lines.
   - Each category (`Legendary`, `Mythical`, `Ultra Beasts`, `Paradox`) has independent chat (`DEFAULT`, `OFF`, `HIDDEN`, `NAMED`) and cry switches.
@@ -31,7 +36,7 @@
 
 ## Server-Side Operation (No Client Mod Required)
 
-`Cobblemon Ultimate Notifier` registers all custom network payloads (`spawn_v3`, `cry_v1`, `glow_v1`, `biome_rares`) as **optional**:
+`Cobblemon Ultimate Notifier` registers all custom network payloads (`spawn_v3`, `cry_v1`, `glow_v1`, `watched_v1`, `watch_v1`, `biome_rares`) as **optional**:
 
 - **Vanilla + Cobblemon clients without this mod installed can join the server normally.**
 - When a spawn occurs, the server checks whether each recipient has the mod's network channels:

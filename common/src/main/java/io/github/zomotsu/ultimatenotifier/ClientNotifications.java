@@ -23,17 +23,31 @@ final class ClientNotifications {
         if (otherDimension && !NotifierClientConfig.OTHER_DIMENSIONS.get()) {
             return;
         }
-        minecraft.gui.getChat().addMessage(Messages.build(info, NotifierClientConfig.view(info), otherDimension));
-
+        Messages.View view = NotifierClientConfig.view(info);
+        NotifierClientConfig.MessagePlace place = NotifierClientConfig.MESSAGE_PLACE.get();
+        if (place.chat()) {
+            minecraft.gui.getChat().addMessage(Messages.build(info, view, otherDimension));
+        }
+        if (place.screen()) {
+            ScreenText.show(info, view, otherDimension);
+        }
         // A player who already heard the cry gets no second sound.
+        if (info.notifySound()) {
+            playSound(info.species());
+        }
+    }
+
+    /** The sound of a message, as this player has set it. */
+    static void playSound(ResourceLocation species) {
         float volume = NotifierClientConfig.VOLUME.get() / 100F;
-        if (!info.notifySound() || !NotifierClientConfig.PLAY_SOUND.get() || volume <= 0F) {
+        if (!NotifierClientConfig.PLAY_SOUND.get() || volume <= 0F) {
             return;
         }
-        ResourceLocation sound = NotifierClientConfig.SOUND_CHOICE.get().soundFor(info.species().getPath());
+        Minecraft minecraft = Minecraft.getInstance();
+        ResourceLocation sound = NotifierClientConfig.SOUND_CHOICE.get().soundFor(species.getPath());
         // A resource pack may lack the cry; the client knows exactly which sounds it has.
         if (minecraft.getSoundManager().getSoundEvent(sound) == null || isSilent(minecraft, sound)) {
-            sound = NotifySound.CRY_FALLBACK.soundFor(info.species().getPath());
+            sound = NotifySound.CRY_FALLBACK.soundFor(species.getPath());
         }
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound), 1.0F,
                 volume));

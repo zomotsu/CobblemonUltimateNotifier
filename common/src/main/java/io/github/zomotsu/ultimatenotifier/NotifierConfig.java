@@ -33,6 +33,9 @@ public final class NotifierConfig {
     public static final ModConfigSpec.BooleanValue MYTHICAL_AS_LEGENDARY = BUILDER
             .comment("Label mythical Pokemon as legendary")
             .define("mythicalAsLegendary", false);
+    public static final ModConfigSpec.BooleanValue PERSONAL_LISTS = BUILDER
+            .comment("Players with the mod may be told about shiny Pokemon and species of their own list, within cryRadius")
+            .define("personalLists", true);
 
     /* How a spawn is announced: chat, the cry and its single repeat. Only real spawns; the biome list is not affected. */
     static {

@@ -72,6 +72,18 @@ public final class NotifierNeoForge {
                         NotifierNetwork.onGlow(glow);
                     }
                 });
+        event.registrar(NotifierNetwork.VERSION).optional().playToClient(WatchedSpawn.TYPE, WatchedSpawn.STREAM_CODEC,
+                (spawn, context) -> {
+                    if (FMLEnvironment.dist.isClient()) {
+                        NotifierNetwork.onWatched(spawn);
+                    }
+                });
+        event.registrar(NotifierNetwork.VERSION).optional().playToServer(WatchPayload.TYPE, WatchPayload.STREAM_CODEC,
+                (watch, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        SpawnWatcher.onWatchList(player, watch);
+                    }
+                });
         event.registrar(NotifierNetwork.VERSION).optional().playToClient(BiomeRares.TYPE, BiomeRares.STREAM_CODEC,
                 (rares, context) -> {
                     if (FMLEnvironment.dist.isClient()) {

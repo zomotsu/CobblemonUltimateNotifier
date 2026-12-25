@@ -53,6 +53,12 @@ public final class NotifierNetwork {
         }
     }
 
+    static void sendWatched(ServerPlayer player, WatchedSpawn spawn) {
+        if (canSend(player, WatchedSpawn.TYPE)) {
+            Platform.get().send(player, spawn);
+        }
+    }
+
     static void sendBiomeRares(ServerPlayer player, BiomeRares rares) {
         if (canReceiveBiomeRares(player)) {
             Platform.get().send(player, rares);
@@ -71,6 +77,10 @@ public final class NotifierNetwork {
 
     static void onGlow(GlowPayload glow) {
         CryGlow.show(glow);
+    }
+
+    static void onWatched(WatchedSpawn spawn) {
+        ClientWatch.show(spawn);
     }
 
     static void onBiomeRares(BiomeRares rares) {

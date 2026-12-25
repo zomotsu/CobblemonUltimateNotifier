@@ -1,7 +1,12 @@
 package io.github.zomotsu.ultimatenotifier;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.TranslatableEnum;
+
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Personal settings of each player (config/cobblemon_ultimate_notifier-client.toml). The host decides what is announced
@@ -22,6 +27,35 @@ public final class NotifierClientConfig {
             .comment("Show Ultra Beasts").define("showUltraBeast", true);
     public static final ModConfigSpec.BooleanValue SHOW_PARADOX = BUILDER
             .comment("Show Paradox Pokemon").define("showParadox", true);
+
+    /* The player's own list. Rare groups stay with the host: a list must not tell what the host hides. */
+    public static final ModConfigSpec.BooleanValue WATCH_SHINY = BUILDER
+            .comment("Tell me about every shiny Pokemon that appears nearby").define("watchShiny", false);
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> WATCH_SPECIES = BUILDER
+            .comment("Tell me when one of these Pokemon appears nearby, e.g. [\"eevee\", \"dratini\"]")
+            .defineListAllowEmpty("watchSpecies", List.of(), () -> "", entry -> entry instanceof String);
+
+    /** Where a message about a spawn is shown. */
+    public enum MessagePlace implements TranslatableEnum {
+        CHAT, SCREEN, BOTH;
+
+        public boolean chat() {
+            return this != SCREEN;
+        }
+
+        public boolean screen() {
+            return this != CHAT;
+        }
+
+        @Override
+        public Component getTranslatedName() {
+            return Component.translatable(Notifier.MODID + ".configuration.messagePlace." + name().toLowerCase(Locale.ROOT));
+        }
+    }
+
+    public static final ModConfigSpec.EnumValue<MessagePlace> MESSAGE_PLACE = BUILDER
+            .comment("Where messages are shown: CHAT, SCREEN (big letters across the screen) or BOTH")
+            .defineEnum("messagePlace", MessagePlace.CHAT);
     public static final ModConfigSpec.BooleanValue CRY_GLOW = BUILDER
             .comment("A soft glow at the edge of the screen, on the side the cry came from").define("cryGlow", true);
     public static final ModConfigSpec.BooleanValue OTHER_DIMENSIONS = BUILDER
@@ -48,6 +82,8 @@ public final class NotifierClientConfig {
             .defineEnum("ultraBeastColor", NameColor.AQUA);
     public static final ModConfigSpec.EnumValue<NameColor> PARADOX_COLOR = BUILDER
             .comment("Paradox name colour").defineEnum("paradoxColor", NameColor.GREEN);
+    public static final ModConfigSpec.EnumValue<NameColor> WATCH_COLOR = BUILDER
+            .comment("Colour of Pokemon from my list and of shiny ones").defineEnum("watchColor", NameColor.YELLOW);
 
     /* Pokemon of the biome, under the biome title of Wandering Traveler. Each group has its own switch. */
     static {

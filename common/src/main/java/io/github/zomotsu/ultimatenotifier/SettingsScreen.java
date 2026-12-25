@@ -29,6 +29,8 @@ public final class SettingsScreen extends ConfigurationSectionScreen {
     /** The option a heading stands above, and the end of the heading's translation key. */
     public static final Map<String, String> HEADINGS = Map.ofEntries(
             Map.entry("showLegendary", "showKinds"),
+            Map.entry("watchShiny", "watch"),
+            Map.entry("messagePlace", "look"),
             Map.entry("coordinates", "details"),
             Map.entry("playSound", "sound"),
             Map.entry("legendaryColor", "colors"),
@@ -81,7 +83,7 @@ public final class SettingsScreen extends ConfigurationSectionScreen {
     protected Component getTooltipComponent(String key, Range<?> range) {
         Component text = super.getTooltipComponent(key, range);
         ModConfigSpec.ValueSpec spec = getValueSpec(key);
-        if (spec == null || "".equals(spec.getDefault())) {
+        if (spec == null || "".equals(spec.getDefault()) || List.of().equals(spec.getDefault())) {
             return text;
         }
         return Component.empty().append(text).append("\n\n").append(
