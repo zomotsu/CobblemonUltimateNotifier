@@ -123,6 +123,10 @@ Granted to each participating player upon winning a raid against the correspondi
 
 ---
 
+## Support
+
+The mod is free. If you enjoy it, you can [support me on Ko-fi](https://ko-fi.com/zomotsu).
+
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 Zomotsu.
