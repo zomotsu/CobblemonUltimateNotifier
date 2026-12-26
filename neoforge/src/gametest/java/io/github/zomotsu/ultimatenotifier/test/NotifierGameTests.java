@@ -75,6 +75,9 @@ public final class NotifierGameTests {
             for (var spec : specs) {
                 readable(helper, texts, spec, lang);
             }
+            // The line under a name has room for about 40 letters.
+            texts.entrySet().stream().filter(e -> e.getKey().contains(".configuration.") && e.getKey().contains(".hint"))
+                    .forEach(e -> helper.assertTrue(e.getValue().getAsString().length() <= 40, lang + ": too long: " + e.getValue()));
         }
         helper.succeed();
     }

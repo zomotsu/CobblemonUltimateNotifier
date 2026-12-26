@@ -1,30 +1,19 @@
 package io.github.zomotsu.ultimatenotifier;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen.ConfigurationSectionScreen;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.ModConfigSpec.Range;
-import net.neoforged.neoforge.common.TranslatableEnum;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * The config screen with headings between the options and the default value in the tooltip. Only the look: the files
- * and their keys do not depend on it. Client only.
- */
-public final class SettingsScreen extends ConfigurationSectionScreen {
+/** The settings of the Notifier in the look of {@link RowsScreen}. Client only. */
+public final class SettingsScreen extends RowsScreen {
     private static final String KEY = "cobblemon_ultimate_notifier.configuration.";
+    /** Icons of the first page: the host's settings, the player's own. */
+    public static final List<String> PAGES = List.of("minecraft:lectern", "minecraft:ender_eye");
 
     /** The option a heading stands above, and the end of the heading's translation key. */
     public static final Map<String, String> HEADINGS = Map.ofEntries(
@@ -46,6 +35,80 @@ public final class SettingsScreen extends ConfigurationSectionScreen {
             Map.entry("enableRepeatCry", "repeat"),
             Map.entry("silentCryFallback", "fallback"));
 
+    /** The item before each option or section. */
+    public static final Map<String, String> ICONS = Map.<String, String>ofEntries(
+            Map.entry("notifyMe", "minecraft:bell"),
+            Map.entry("showLegendary", "cobblemon:master_ball"),
+            Map.entry("showMythical", "cobblemon:cherish_ball"),
+            Map.entry("showUltraBeast", "cobblemon:beast_ball"),
+            Map.entry("showParadox", "cobblemon:timer_ball"),
+            Map.entry("watchShiny", "cobblemon:shiny_stone"),
+            Map.entry("watchSpecies", "minecraft:spyglass"),
+            Map.entry("messagePlace", "minecraft:oak_sign"),
+            Map.entry("cryGlow", "minecraft:glowstone_dust"),
+            Map.entry("otherDimensions", "minecraft:ender_pearl"),
+            Map.entry("coordinates", "minecraft:compass"),
+            Map.entry("biome", "minecraft:grass_block"),
+            Map.entry("playSound", "minecraft:note_block"),
+            Map.entry("soundChoice", "minecraft:music_disc_cat"),
+            Map.entry("volume", "minecraft:goat_horn"),
+            Map.entry("legendaryColor", "cobblemon:master_ball"),
+            Map.entry("mythicalColor", "cobblemon:cherish_ball"),
+            Map.entry("ultraBeastColor", "cobblemon:beast_ball"),
+            Map.entry("paradoxColor", "cobblemon:timer_ball"),
+            Map.entry("watchColor", "cobblemon:shiny_stone"),
+            Map.entry("biomeList", "minecraft:filled_map"),
+            Map.entry("biomeListShow", "minecraft:filled_map"),
+            Map.entry("biomeLegendary", "cobblemon:master_ball"),
+            Map.entry("biomeMythical", "cobblemon:cherish_ball"),
+            Map.entry("biomeUltraBeast", "cobblemon:beast_ball"),
+            Map.entry("biomeParadox", "cobblemon:timer_ball"),
+            Map.entry("biomeEverywhere", "minecraft:grass_block"),
+            Map.entry("biomeSeconds", "minecraft:clock"),
+            Map.entry("biomeScale", "minecraft:name_tag"),
+            Map.entry("enabled", "minecraft:bell"),
+            Map.entry("legendary", "cobblemon:master_ball"),
+            Map.entry("mythical", "cobblemon:cherish_ball"),
+            Map.entry("ultraBeast", "cobblemon:beast_ball"),
+            Map.entry("paradox", "cobblemon:timer_ball"),
+            Map.entry("mythicalAsLegendary", "cobblemon:cherish_ball"),
+            Map.entry("personalLists", "minecraft:writable_book"),
+            Map.entry("spawnAlert", "minecraft:goat_horn"),
+            Map.entry("showChatMessage", "minecraft:oak_sign"),
+            Map.entry("showPokemonName", "minecraft:name_tag"),
+            Map.entry("legendaryChat", "cobblemon:master_ball"),
+            Map.entry("mythicalChat", "cobblemon:cherish_ball"),
+            Map.entry("ultraBeastChat", "cobblemon:beast_ball"),
+            Map.entry("paradoxChat", "cobblemon:timer_ball"),
+            Map.entry("playPokemonCry", "minecraft:goat_horn"),
+            Map.entry("legendaryCry", "cobblemon:master_ball"),
+            Map.entry("mythicalCry", "cobblemon:cherish_ball"),
+            Map.entry("ultraBeastCry", "cobblemon:beast_ball"),
+            Map.entry("paradoxCry", "cobblemon:timer_ball"),
+            Map.entry("directionalCry", "minecraft:compass"),
+            Map.entry("cryRadius", "minecraft:spyglass"),
+            Map.entry("cryVolume", "minecraft:note_block"),
+            Map.entry("enableRepeatCry", "minecraft:repeater"),
+            Map.entry("repeatCryDelaySeconds", "minecraft:clock"),
+            Map.entry("repeatCryVolumeMultiplier", "minecraft:note_block"),
+            Map.entry("repeatCryCancelDistance", "minecraft:leather_boots"),
+            Map.entry("silentCryFallback", "minecraft:jukebox"),
+            Map.entry("customFallbackSound", "minecraft:music_disc_13"),
+            Map.entry("fallbackCryLegendary", "cobblemon:master_ball"),
+            Map.entry("fallbackCryMythical", "cobblemon:cherish_ball"),
+            Map.entry("fallbackCryUltraBeast", "cobblemon:beast_ball"),
+            Map.entry("fallbackCryParadox", "cobblemon:timer_ball"),
+            Map.entry("allDimensions", "minecraft:ender_pearl"),
+            Map.entry("showCoordinates", "minecraft:compass"),
+            Map.entry("showBiome", "minecraft:grass_block"),
+            Map.entry("sound", "minecraft:note_block"),
+            Map.entry("soundType", "minecraft:music_disc_cat"),
+            Map.entry("soundVolume", "minecraft:goat_horn"),
+            Map.entry("legendaryNameColor", "cobblemon:master_ball"),
+            Map.entry("mythicalNameColor", "cobblemon:cherish_ball"),
+            Map.entry("ultraBeastNameColor", "cobblemon:beast_ball"),
+            Map.entry("paradoxNameColor", "cobblemon:timer_ball"));
+
     public SettingsScreen(Screen parent, ModConfig.Type type, ModConfig config, Component title) {
         super(parent, type, config, title);
     }
@@ -55,60 +118,39 @@ public final class SettingsScreen extends ConfigurationSectionScreen {
         super(parentContext, parent, valueSpecs, key, entries, title);
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     @Override
-    protected ConfigurationSectionScreen rebuild() {
-        super.rebuild();
-        // One row for each option, in the order of the spec; anything else is not ours to rearrange.
-        if (list == null || list.children().size() != context.entries().size()) {
-            return this;
-        }
-        List rows = list.children();
-        List<Object> options = new ArrayList<>(rows);
-        rows.clear();
-        int i = 0;
-        for (UnmodifiableConfig.Entry entry : context.entries()) {
-            String heading = HEADINGS.get(entry.getKey());
-            if (heading != null) {
-                Component text = Component.translatable(KEY + "heading." + heading)
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
-                list.addSmall(new StringWidget(310, Button.DEFAULT_HEIGHT, text, font).alignLeft(), null);
-            }
-            rows.add(options.get(i++));
-        }
-        return this;
+    protected RowsScreen section(Map<String, Object> valueSpecs, String key, Set<? extends UnmodifiableConfig.Entry> entries, Component title) {
+        return new SettingsScreen(context, this, valueSpecs, key, entries, title);
+    }
+
+    private static String leaf(String path) {
+        return path.substring(path.lastIndexOf('.') + 1);
     }
 
     @Override
-    protected Component getTooltipComponent(String key, Range<?> range) {
-        Component text = super.getTooltipComponent(key, range);
-        ModConfigSpec.ValueSpec spec = getValueSpec(key);
-        if (spec == null || "".equals(spec.getDefault()) || List.of().equals(spec.getDefault())) {
-            return text;
-        }
-        return Component.empty().append(text).append("\n\n").append(
-                Component.translatable(KEY + "default", shown(spec.getDefault())).withStyle(ChatFormatting.GRAY));
+    protected String icon(String path) {
+        return ICONS.get(leaf(path));
     }
 
-    private static Component shown(Object value) {
-        return switch (value) {
-            case Boolean on -> on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
-            case TranslatableEnum named -> named.getTranslatedName();
-            default -> Component.literal(String.valueOf(value));
-        };
-    }
-
-    /** As the parent does it, but the section opens in this class too. */
     @Override
-    protected Element createSection(String key, UnmodifiableConfig subconfig, UnmodifiableConfig subsection) {
-        Element element = super.createSection(key, subconfig, subsection);
-        if (element == null || element.widget() == null) {
-            return element;
+    protected String heading(String path) {
+        String heading = HEADINGS.get(leaf(path));
+        return heading == null ? null : KEY + "heading." + heading;
+    }
+
+    /** A colour is shown on the name of a Pokemon of that kind. */
+    @Override
+    protected Component hint(String path, String key, Object value) {
+        if (value instanceof NameColor color) {
+            String species = switch (leaf(path)) {
+                case "legendaryColor", "legendaryNameColor" -> "mewtwo";
+                case "mythicalColor", "mythicalNameColor" -> "mew";
+                case "ultraBeastColor", "ultraBeastNameColor" -> "nihilego";
+                case "paradoxColor", "paradoxNameColor" -> "greattusk";
+                default -> "eevee";
+            };
+            return Component.translatable("cobblemon.species." + species + ".name").withStyle(color.formatting());
         }
-        Button button = Button.builder(element.widget().getMessage(), pressed -> minecraft.setScreen(
-                        sectionCache.computeIfAbsent(key, k -> new SettingsScreen(context, this, subconfig.valueMap(), key,
-                                subsection.entrySet(), Component.translatable(getTranslationKey(key))).rebuild())))
-                .tooltip(Tooltip.create(getTooltipComponent(key, null))).width(Button.DEFAULT_WIDTH).build();
-        return new Element(element.name(), element.tooltip(), button, false);
+        return super.hint(path, key, value);
     }
 }
