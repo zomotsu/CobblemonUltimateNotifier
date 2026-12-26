@@ -594,7 +594,7 @@ public final class NotifierGameTests {
         helper.succeed();
     }
 
-    /** Without the name the message gives no species, level, star or group; the cry keeps its loudness. */
+    /** Without the name the message gives no species, level, star, group or place; the cry keeps its loudness. */
     @GameTest(template = "empty")
     public static void hiddenNameAndCryPlacement(GameTestHelper helper) {
         SpawnInfo info = sampleInfo(helper, true);
@@ -604,8 +604,17 @@ public final class NotifierGameTests {
         String text = hidden.getString();
         System.out.println("[notifier-test] hidden message: " + text.replace("\n", " | "));
         helper.assertTrue(hiddenKeys.contains("cobblemon_ultimate_notifier.spawn.hidden")
-                        && hiddenKeys.contains("cobblemon_ultimate_notifier.coords"),
+                        && !hiddenKeys.contains("cobblemon_ultimate_notifier.coords") && !text.contains("300"),
                 "hidden message keys: " + hiddenKeys);
+        // The same for players without the mod, even when the host allows coordinates.
+        boolean allowed = NotifierConfig.SHOW_COORDINATES.get();
+        NotifierConfig.SHOW_COORDINATES.set(true);
+        try {
+            helper.assertTrue(!Messages.View.host().name() && !Messages.View.host().coordinates(),
+                    "the host view gives the place of an unnamed Pokemon");
+        } finally {
+            NotifierConfig.SHOW_COORDINATES.set(allowed);
+        }
         helper.assertTrue(hiddenKeys.stream().noneMatch(
                         key -> key.startsWith("cobblemon_ultimate_notifier.spawn.mythical")
                                 || key.startsWith("cobblemon.species")) && !text.contains("★") && !text.contains("42"),

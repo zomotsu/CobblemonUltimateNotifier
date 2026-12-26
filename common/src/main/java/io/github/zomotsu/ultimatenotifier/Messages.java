@@ -26,12 +26,16 @@ public final class Messages {
     private static volatile Map<String, String> russianFallbacks;
 
     /**
-     * What a message shows.
+     * What a message shows. Without the name the cry is the only clue, so the coordinates stay hidden as well.
      *
      * @param nameColor colour of the Pokemon name for each kind
      */
     public record View(Function<SpawnWatcher.Kind, ChatFormatting> nameColor, boolean name, boolean coordinates,
                        boolean biome) {
+        public View {
+            coordinates = coordinates && name;
+        }
+
         /** The host's settings, used for players without the mod. */
         public static View host(SpawnWatcher.Kind kind) {
             return new View(SpawnWatcher.Kind::nameColor, kind.showsName(),

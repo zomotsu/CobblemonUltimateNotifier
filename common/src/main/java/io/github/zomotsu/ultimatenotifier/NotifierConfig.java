@@ -135,7 +135,7 @@ public final class NotifierConfig {
             .comment("Also notify players in other dimensions")
             .define("allDimensions", true);
     public static final ModConfigSpec.BooleanValue SHOW_COORDINATES = BUILDER
-            .comment("Include coordinates in spawn messages (limits every player)")
+            .comment("Include coordinates in spawn messages that name the Pokemon (limits every player)")
             .define("showCoordinates", false);
     public static final ModConfigSpec.BooleanValue SHOW_BIOME = BUILDER
             .comment("Include biome in spawn messages (limits every player)")

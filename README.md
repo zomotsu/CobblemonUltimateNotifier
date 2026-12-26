@@ -1,6 +1,12 @@
 # Cobblemon Ultimate Notifier
 
+![Cobblemon Ultimate Notifier: know when a legendary Pokémon appears](docs/cover.jpg)
+
 **Cobblemon Ultimate Notifier** (`cobblemon_ultimate_notifier`) is a Minecraft 1.21.1 mod for **NeoForge and Fabric** and **Cobblemon 1.8.x** that alerts players when rare wild Pokémon appear — combining directional in-world cries, smart audio fallbacks, customizable chat alerts, an optional biome overlay for **Wandering Traveler**, and hidden progression advancements for modpack quests.
+
+| The screen glows on its side | The name on the screen (optional) |
+|:---:|:---:|
+| ![Golden glow on the right edge of the screen, on the side of Ho-Oh](docs/glow.jpg) | ![The words Legendary Pokémon Moltres with level, biome and coordinates](docs/name.jpg) |
 
 ---
 
@@ -23,7 +29,7 @@
 - **Text Across the Screen**
   - `messagePlace` in the client config: messages in chat (`CHAT`, the default), in big block letters across the screen (`SCREEN`), or `BOTH`. Messages about the four rare categories come only when the host turned them on (`showChatMessage`), with the name only when `showPokemonName` is on; the list above works without that.
 - **Flexible Chat Modes (Atmospheric or Explicit)**
-  - Supports silent cry-only hunts, atmospheric unnamed alerts (*"A powerful cry echoes nearby..."* with no species, level, shiny star, or group spoilers), or full named announcements with level, shiny `★` indicator, optional coordinates, biome, and dimension lines.
+  - Supports silent cry-only hunts, atmospheric unnamed alerts (*"A powerful cry echoes nearby..."* with no species, level, shiny star, group, or coordinates), or full named announcements with level, shiny `★` indicator, optional coordinates, biome, and dimension lines.
   - Each category (`Legendary`, `Mythical`, `Ultra Beasts`, `Paradox`) has independent chat (`DEFAULT`, `OFF`, `HIDDEN`, `NAMED`) and cry switches.
 - **Two-Tier Host & Player Configuration**
   - **Host config** (`config/cobblemon_ultimate_notifier-common.toml`): controls which categories are announced, chat/cry behavior, cry radius, and whether coordinates, biomes, or cross-dimension notifications are permitted at all.
