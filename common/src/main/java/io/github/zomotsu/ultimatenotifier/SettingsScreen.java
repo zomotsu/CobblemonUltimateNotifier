@@ -2,13 +2,17 @@ package io.github.zomotsu.ultimatenotifier;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** The settings of the Notifier in the look of {@link RowsScreen}. Client only. */
 public final class SettingsScreen extends RowsScreen {
@@ -153,6 +157,26 @@ public final class SettingsScreen extends RowsScreen {
                 ? Component.translatable(KEY + "radarMap.blocked").withStyle(ChatFormatting.RED) : super.blocked(path);
     }
 
+    /** The player's list is picked on a screen of its own, with a search and portraits. */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected <T> Element createList(String key, ModConfigSpec.ListValueSpec spec, ModConfigSpec.ConfigValue<List<T>> list) {
+        Element element = super.createList(key, spec, list);
+        if (!key.equals("watchSpecies") || element == null) {
+            return element;
+        }
+        Button button = Button.builder(Component.translatable(KEY + "open"), pressed -> minecraft.setScreen(
+                        new WatchListScreen(this, Component.translatable(getTranslationKey(key)), (List<String>) list.getRaw(), names -> {
+                            Consumer<List<T>> apply = value -> {
+                                list.set(value);
+                                onChanged(key);
+                            };
+                            undoManager.add(apply, (List<T>) names, apply, list.getRaw());
+                        })))
+                .tooltip(Tooltip.create(getTooltipComponent(key, null))).width(Button.DEFAULT_WIDTH).build();
+        return new Element(element.name(), element.tooltip(), button, false);
+    }
+
     /** A colour is shown on the name of a Pokemon of that kind. */
     @Override
     protected Component hint(String path, String key, Object value) {
@@ -165,6 +189,9 @@ public final class SettingsScreen extends RowsScreen {
                 default -> "eevee";
             };
             return Component.translatable("cobblemon.species." + species + ".name").withStyle(color.formatting());
+        }
+        if (leaf(path).equals("watchSpecies") && value instanceof List<?> names && !names.isEmpty()) {
+            return Component.literal(WatchListScreen.shown(names));
         }
         return super.hint(path, key, value);
     }

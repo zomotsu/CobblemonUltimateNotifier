@@ -58,7 +58,7 @@ public final class WatchNames {
     }
 
     /** Case, spaces, dots and dashes do not matter; the signs of the two Nidoran are the letters of their ids. */
-    private static String plain(String name) {
+    static String plain(String name) {
         StringBuilder result = new StringBuilder();
         for (char c : name.toLowerCase(Locale.ROOT).toCharArray()) {
             switch (c) {

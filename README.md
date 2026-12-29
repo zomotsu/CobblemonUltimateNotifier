@@ -24,7 +24,7 @@
   - With the cry, the edge of the screen glows softly for a few seconds on the side of the Pokémon, and follows that side as you turn. The colour tells the category; no name, no coordinates.
   - Works with the sound off too. Each player can turn it off (`cryGlow` in the client config). Both the server and the player need the mod.
 - **Your Own List and Shiny Pokémon**
-  - Each player with the mod can list the Pokémon they look for (`watchSpecies`, names in English or in the language of the game) and turn on every shiny one (`watchShiny`, off by default). Within `cryRadius` they get a message, a sound and the glow, in a colour of their own (`watchColor`).
+  - Each player with the mod can list the Pokémon they look for (`watchSpecies`: a screen with portraits and a search that knows names in English and in the language of the game) and turn on every shiny one (`watchShiny`, off by default). Within `cryRadius` they get a message, a sound and the glow, in a colour of their own (`watchColor`).
   - The four rare categories stay with the host: a list never tells what the host hides. The host can turn the lists off (`personalLists`). Both the server and the player need the mod.
 - **Map for the Pokémon Radar**
   - The Pokémon Radar of **Create: Cobbleworks 1.4.0** (NeoForge) shows the Pokémon chosen on the page **Map** of the client settings. They do not depend on notifications.
