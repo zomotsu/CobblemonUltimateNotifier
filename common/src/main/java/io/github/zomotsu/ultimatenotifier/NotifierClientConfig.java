@@ -64,6 +64,10 @@ public final class NotifierClientConfig {
             .comment("Show coordinates (when allowed by the host)").define("coordinates", true);
     public static final ModConfigSpec.BooleanValue BIOME = BUILDER
             .comment("Show biome (when allowed by the host)").define("biome", true);
+    public static final ModConfigSpec.BooleanValue SCREEN_DETAILS = BUILDER
+            .comment("Show a line with details under the name in the middle of the screen").define("screenDetails", true);
+    public static final ModConfigSpec.BooleanValue SCREEN_LEVEL = BUILDER
+            .comment("Show the level in that line").define("screenLevel", true);
     public static final ModConfigSpec.BooleanValue PLAY_SOUND = BUILDER
             .comment("Play a notification sound").define("playSound", true);
     public static final ModConfigSpec.EnumValue<NotifySound> SOUND_CHOICE = BUILDER

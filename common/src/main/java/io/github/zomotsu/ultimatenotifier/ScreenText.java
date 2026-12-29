@@ -36,7 +36,7 @@ final class ScreenText {
     private static final int GAP = 3;
 
     /** @param name null for a spawn whose name the host hides; then only {@code above} is drawn, larger */
-    private record Text(Component above, @Nullable String name, int color, Component below) {
+    record Text(Component above, @Nullable String name, int color, Component below) {
     }
 
     private static final Deque<Text> WAITING = new ArrayDeque<>();
@@ -47,22 +47,29 @@ final class ScreenText {
     }
 
     static void show(SpawnInfo info, Messages.View view, boolean otherDimension) {
+        add(text(info, view, otherDimension));
+    }
+
+    static Text text(SpawnInfo info, Messages.View view, boolean otherDimension) {
         if (!view.name()) {
-            add(new Text(Component.translatable(Notifier.MODID + ".spawn.hidden").withStyle(ChatFormatting.ITALIC), null,
+            return new Text(Component.translatable(Notifier.MODID + ".spawn.hidden").withStyle(ChatFormatting.ITALIC), null,
                     0xFFFFFF, details(0, view.coordinates() ? Optional.of(info.pos()) : Optional.empty(),
-                    view.biome() ? info.biome() : Optional.empty(), otherDimension ? info.dimension() : null)));
-            return;
+                    view.biome() ? info.biome() : Optional.empty(), otherDimension ? info.dimension() : null));
         }
-        add(new Text(headline(info.kind().key(), info.shiny()), info.name().getString(),
+        return new Text(headline(info.kind().key(), info.shiny()), info.name().getString(),
                 rgb(view.nameColor().apply(info.kind())),
                 details(info.level(), view.coordinates() ? Optional.of(info.pos()) : Optional.empty(),
-                        view.biome() ? info.biome() : Optional.empty(), otherDimension ? info.dimension() : null)));
+                        view.biome() ? info.biome() : Optional.empty(), otherDimension ? info.dimension() : null));
     }
 
     static void show(WatchedSpawn spawn, ChatFormatting color, boolean coordinates, boolean biome) {
-        add(new Text(headline(spawn.shiny() ? "shiny" : "watched", spawn.shiny()), spawn.name().getString(), rgb(color),
+        add(text(spawn, color, coordinates, biome));
+    }
+
+    static Text text(WatchedSpawn spawn, ChatFormatting color, boolean coordinates, boolean biome) {
+        return new Text(headline(spawn.shiny() ? "shiny" : "watched", spawn.shiny()), spawn.name().getString(), rgb(color),
                 details(spawn.level(), coordinates ? spawn.pos() : Optional.empty(),
-                        biome ? spawn.biome() : Optional.empty(), null)));
+                        biome ? spawn.biome() : Optional.empty(), null));
     }
 
     static void clear() {
@@ -84,7 +91,10 @@ final class ScreenText {
     private static Component details(int level, Optional<BlockPos> pos, Optional<ResourceLocation> biome,
                                      @Nullable ResourceLocation dimension) {
         MutableComponent line = Component.empty();
-        if (level > 0) {
+        if (!NotifierClientConfig.SCREEN_DETAILS.get()) {
+            return line;
+        }
+        if (level > 0 && NotifierClientConfig.SCREEN_LEVEL.get()) {
             join(line, Component.translatable(Notifier.MODID + ".screen.level", level));
         }
         biome.ifPresent(id -> join(line, Component.translatable(Util.makeDescriptionId("biome", id))));
@@ -121,30 +131,41 @@ final class ScreenText {
             return;
         }
         long age = now - startedAt;
-        float alpha = Math.clamp(Math.min(age / (float) FADE_IN, (MILLIS - age) / (float) FADE_OUT), 0F, 1F);
-        draw(gfx, minecraft.font, current, alpha);
+        draw(gfx, minecraft.font, current, alpha(age), gfx.guiWidth(), gfx.guiHeight() * TOP, MAX_WIDTH);
     }
 
-    private static void draw(GuiGraphics gfx, Font font, Text text, float alpha) {
-        float maxWidth = gfx.guiWidth() * MAX_WIDTH;
-        float y = gfx.guiHeight() * TOP;
-        if (text.name == null) {
-            y += line(gfx, font, text.above, y, Math.min(HIDDEN_SCALE, maxWidth / font.width(text.above)), 0xFFFFFF, alpha);
-        } else {
-            y += line(gfx, font, text.above, y, 1F, text.color, alpha);
-            y += name(gfx, font, text.name, y, maxWidth, text.color, alpha);
+    /** The same text on the small screen of the settings, {@code age} milliseconds after it was shown. */
+    static void preview(GuiGraphics gfx, int width, int height, Text text, long age) {
+        if (age < MILLIS) {
+            draw(gfx, Minecraft.getInstance().font, text, alpha(age), width, height * 0.07F, 0.95F);
         }
-        line(gfx, font, text.below, y, 1F, 0xFFFFFF, alpha);
+    }
+
+    private static float alpha(long age) {
+        return Math.clamp(Math.min(age / (float) FADE_IN, (MILLIS - age) / (float) FADE_OUT), 0F, 1F);
+    }
+
+    private static void draw(GuiGraphics gfx, Font font, Text text, float alpha, int width, float y, float part) {
+        float maxWidth = width * part;
+        if (text.name == null) {
+            y += line(gfx, font, text.above, width, y, Math.min(HIDDEN_SCALE, maxWidth / font.width(text.above)), 0xFFFFFF, alpha);
+        } else {
+            y += line(gfx, font, text.above, width, y, Math.min(1F, maxWidth / font.width(text.above)), text.color, alpha);
+            y += name(gfx, font, text.name, width, y, maxWidth, text.color, alpha);
+        }
+        // Without any detail the line is empty and has no width.
+        line(gfx, font, text.below, width, y, Math.min(1F, maxWidth / Math.max(1, font.width(text.below))), 0xFFFFFF, alpha);
     }
 
     /** One centred line in the font of the game. Returns the height it took. */
-    private static float line(GuiGraphics gfx, Font font, Component text, float y, float scale, int color, float alpha) {
+    private static float line(GuiGraphics gfx, Font font, Component text, int screen, float y, float scale, int color,
+                              float alpha) {
         int opacity = Math.round(alpha * 255F);
         // The game font treats the lowest alpha values as fully opaque.
         if (opacity >= 4) {
             PoseStack pose = gfx.pose();
             pose.pushPose();
-            pose.translate(gfx.guiWidth() / 2F, y, 0F);
+            pose.translate(screen / 2F, y, 0F);
             pose.scale(scale, scale, 1F);
             gfx.drawString(font, text, -font.width(text) / 2, 0, opacity << 24 | color, true);
             pose.popPose();
@@ -153,20 +174,21 @@ final class ScreenText {
     }
 
     /** The name in the block letters of the biome list; in the game font when a letter is missing there. */
-    private static float name(GuiGraphics gfx, Font font, String name, float y, float maxWidth, int color, float alpha) {
+    private static float name(GuiGraphics gfx, Font font, String name, int screen, float y, float maxWidth, int color,
+                              float alpha) {
         String text = name.toUpperCase(Locale.ROOT);
         int width = BiomeFont.OUTLINE;
         for (char letter : text.toCharArray()) {
             int index = BiomeFont.index(letter);
             if (letter != ' ' && index < 0) {
-                return line(gfx, font, Component.literal(name), y, Math.min(2.5F, maxWidth / font.width(name)), color, alpha);
+                return line(gfx, font, Component.literal(name), screen, y, Math.min(2.5F, maxWidth / font.width(name)), color, alpha);
             }
             width += letter == ' ' ? BiomeFont.SPACE : BiomeFont.width(index) - BiomeFont.OUTLINE;
         }
         float scale = Math.min(NAME_SCALE, maxWidth / width);
         PoseStack pose = gfx.pose();
         pose.pushPose();
-        pose.translate(gfx.guiWidth() / 2F - width * scale / 2F, y, 0F);
+        pose.translate(screen / 2F - width * scale / 2F, y, 0F);
         pose.scale(scale, scale, 1F);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

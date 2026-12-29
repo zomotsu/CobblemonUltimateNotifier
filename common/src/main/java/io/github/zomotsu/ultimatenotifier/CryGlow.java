@@ -79,12 +79,18 @@ final class CryGlow {
         boolean side = glow.directional() && viewer.subtract(glow.source()).horizontalDistanceSqr() > 4;
         float bearing = side ? GlowPayload.bearing(viewer, camera.getYRot(), glow.source()) : 0F;
         float alpha = GlowPayload.brightness(age) * glow.strength();
-        draw(gfx, glow.rgb(), alpha, side, bearing);
+        draw(gfx, gfx.guiWidth(), gfx.guiHeight(), glow.rgb(), alpha, side, bearing);
     }
 
-    private static void draw(GuiGraphics gfx, int rgb, float alpha, boolean side, float bearing) {
-        float w = gfx.guiWidth() / 2F;
-        float h = gfx.guiHeight() / 2F;
+    /** The glow on the small screen of the settings, from the right, {@code age} milliseconds after the cry. */
+    static void preview(GuiGraphics gfx, int width, int height, long age, ChatFormatting color) {
+        Integer rgb = color.getColor();
+        draw(gfx, width, height, rgb == null ? 0xFFFFFF : rgb, GlowPayload.brightness(age) * STRENGTH, true, 90F);
+    }
+
+    private static void draw(GuiGraphics gfx, int width, int height, int rgb, float alpha, boolean side, float bearing) {
+        float w = width / 2F;
+        float h = height / 2F;
         float corner = (float) Math.toDegrees(Math.atan2(w, h));
         // Even steps around the screen, and the corners themselves, so that they are not cut off.
         float[] angles = new float[STEPS + 5];

@@ -54,6 +54,8 @@ public final class SettingsScreen extends RowsScreen {
             Map.entry("otherDimensions", "minecraft:ender_pearl"),
             Map.entry("coordinates", "minecraft:compass"),
             Map.entry("biome", "minecraft:grass_block"),
+            Map.entry("screenDetails", "minecraft:name_tag"),
+            Map.entry("screenLevel", "minecraft:experience_bottle"),
             Map.entry("playSound", "minecraft:note_block"),
             Map.entry("soundChoice", "minecraft:music_disc_cat"),
             Map.entry("volume", "minecraft:goat_horn"),
@@ -150,6 +152,35 @@ public final class SettingsScreen extends RowsScreen {
         return heading == null ? null : KEY + "heading." + heading;
     }
 
+    /** Beside the player's own settings stands a small game screen that shows what they do. */
+    private NoticePreview preview;
+
+    @Override
+    protected void init() {
+        if (context.modSpec() == NotifierClientConfig.SPEC && context.keylist().isEmpty()) {
+            preview = addRenderableWidget(new NoticePreview());
+        }
+        super.init();
+    }
+
+    @Override
+    protected int above(boolean visible, int x, int y, int width, int room) {
+        if (preview == null) {
+            return 0;
+        }
+        preview.visible = visible;
+        preview.place(x, y, width, room);
+        return preview.getHeight();
+    }
+
+    @Override
+    protected void onChanged(String key) {
+        super.onChanged(key);
+        if (preview != null) {
+            preview.changed(key);
+        }
+    }
+
     /** The map belongs to the Pokémon Radar of Create: Cobbleworks. */
     @Override
     protected Component blocked(String path) {
@@ -184,7 +215,7 @@ public final class SettingsScreen extends RowsScreen {
             String species = switch (leaf(path)) {
                 case "legendaryColor", "legendaryNameColor" -> "mewtwo";
                 case "mythicalColor", "mythicalNameColor" -> "mew";
-                case "ultraBeastColor", "ultraBeastNameColor" -> "nihilego";
+                case "ultraBeastColor", "ultraBeastNameColor" -> "naganadel";
                 case "paradoxColor", "paradoxNameColor" -> "greattusk";
                 default -> "eevee";
             };
@@ -192,6 +223,13 @@ public final class SettingsScreen extends RowsScreen {
         }
         if (leaf(path).equals("watchSpecies") && value instanceof List<?> names && !names.isEmpty()) {
             return Component.literal(WatchListScreen.shown(names));
+        }
+        if ((leaf(path).equals("screenDetails") || leaf(path).equals("screenLevel"))
+                && !NotifierClientConfig.MESSAGE_PLACE.get().screen()) {
+            return Component.translatable(KEY + "screenDetails.chat");
+        }
+        if (leaf(path).equals("screenLevel") && !NotifierClientConfig.SCREEN_DETAILS.get()) {
+            return Component.translatable(KEY + "screenDetails.hint.off");
         }
         return super.hint(path, key, value);
     }

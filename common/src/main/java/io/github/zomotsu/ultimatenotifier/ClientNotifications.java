@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** Client side: shows a spawn received from the server by this player's own settings. Client only. */
 final class ClientNotifications {
@@ -37,11 +38,11 @@ final class ClientNotifications {
         }
     }
 
-    /** The sound of a message, as this player has set it. */
-    static void playSound(ResourceLocation species) {
+    /** The sound of a message, as this player has set it; null when it is off. */
+    static @Nullable SoundInstance playSound(ResourceLocation species) {
         float volume = NotifierClientConfig.VOLUME.get() / 100F;
         if (!NotifierClientConfig.PLAY_SOUND.get() || volume <= 0F) {
-            return;
+            return null;
         }
         Minecraft minecraft = Minecraft.getInstance();
         ResourceLocation sound = NotifierClientConfig.SOUND_CHOICE.get().soundFor(species.getPath());
@@ -49,8 +50,9 @@ final class ClientNotifications {
         if (minecraft.getSoundManager().getSoundEvent(sound) == null || isSilent(minecraft, sound)) {
             sound = NotifySound.CRY_FALLBACK.soundFor(species.getPath());
         }
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound), 1.0F,
-                volume));
+        SoundInstance played = SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(sound), 1.0F, volume);
+        minecraft.getSoundManager().play(played);
+        return played;
     }
 
     private static final java.util.Map<ResourceLocation, Boolean> SILENT = new java.util.concurrent.ConcurrentHashMap<>();

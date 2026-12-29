@@ -25,7 +25,7 @@ public final class NotifierFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         NeoForgeConfigRegistry.INSTANCE.register(Notifier.MODID, ModConfig.Type.CLIENT, NotifierClientConfig.SPEC);
         ConfigScreenFactoryRegistry.INSTANCE.register(Notifier.MODID, (mod, parent) ->
-                new SettingsHub(new ConfigurationScreen(mod, parent), parent, Notifier.MODID, SettingsScreen.PAGES, SettingsScreen::new));
+                new SettingsHub(new ConfigurationScreen(mod, parent), parent, Notifier.MODID, SettingsScreen.PAGES, SettingsScreen::new, SidePanel::new));
 
         // Fabric runs these on the client main thread.
         ClientPlayNetworking.registerGlobalReceiver(SpawnInfo.TYPE, (info, context) -> NotifierNetwork.onSpawn(info));

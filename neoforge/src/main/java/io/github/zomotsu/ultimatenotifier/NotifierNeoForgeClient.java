@@ -27,7 +27,7 @@ public final class NotifierNeoForgeClient {
     public NotifierNeoForgeClient(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, NotifierClientConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) ->
-                new SettingsHub(new ConfigurationScreen(mod, parent), parent, Notifier.MODID, SettingsScreen.PAGES, SettingsScreen::new));
+                new SettingsHub(new ConfigurationScreen(mod, parent), parent, Notifier.MODID, SettingsScreen.PAGES, SettingsScreen::new, SidePanel::new));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ClientBiomeRares.clear();
             CryGlow.clear();
