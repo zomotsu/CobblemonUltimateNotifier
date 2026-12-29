@@ -26,6 +26,8 @@
 - **Your Own List and Shiny Pokémon**
   - Each player with the mod can list the Pokémon they look for (`watchSpecies`, names in English or in the language of the game) and turn on every shiny one (`watchShiny`, off by default). Within `cryRadius` they get a message, a sound and the glow, in a colour of their own (`watchColor`).
   - The four rare categories stay with the host: a list never tells what the host hides. The host can turn the lists off (`personalLists`). Both the server and the player need the mod.
+- **Map for the Pokémon Radar**
+  - The Pokémon Radar of **Create: Cobbleworks 1.4.0** (NeoForge) shows the Pokémon chosen on the page **Map** of the client settings. They do not depend on notifications.
 - **Text Across the Screen**
   - `messagePlace` in the client config: messages in chat (`CHAT`, the default), in big block letters across the screen (`SCREEN`), or `BOTH`. Messages about the four rare categories come only when the host turned them on (`showChatMessage`), with the name only when `showPokemonName` is on; the list above works without that.
 - **Flexible Chat Modes (Atmospheric or Explicit)**

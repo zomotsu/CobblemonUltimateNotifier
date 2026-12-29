@@ -116,6 +116,21 @@ public final class NotifierClientConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.push("radarMap");
+    }
+
+    public static final ModConfigSpec.BooleanValue MAP_LEGENDARY = BUILDER.define("mapLegendary", true);
+    public static final ModConfigSpec.BooleanValue MAP_MYTHICAL = BUILDER.define("mapMythical", true);
+    public static final ModConfigSpec.BooleanValue MAP_ULTRABEAST = BUILDER.define("mapUltraBeast", true);
+    public static final ModConfigSpec.BooleanValue MAP_PARADOX = BUILDER.define("mapParadox", true);
+    public static final ModConfigSpec.BooleanValue MAP_SHINY = BUILDER.define("mapShiny", true);
+    public static final ModConfigSpec.BooleanValue MAP_LIST = BUILDER.define("mapList", true);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private NotifierClientConfig() {

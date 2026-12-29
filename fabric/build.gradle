@@ -93,6 +93,46 @@ var remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task
     classpath.from(sourceSets.gametest.compileClasspath)
 }
 
+// Some Windows workspaces allow file creation but not in-place ZIP updates.
+def testDir = providers.gradleProperty('prodGametestDir').map { file(it) }
+        .orElse(layout.buildDirectory.dir('prodGametest').map { it.asFile }).get()
+if (providers.gradleProperty('prodGametestDir').isPresent()) {
+    [tasks.named('remapJar'), remapGametestJar].each { jarTask ->
+        jarTask.configure {
+            destinationDirectory.set(new File(testDir, 'remapped'))
+            doLast {
+                project.copy {
+                    from jarTask.get().archiveFile
+                    into project.layout.buildDirectory.dir('libs')
+                }
+            }
+        }
+    }
+}
+
+// The production installer otherwise tries to download Minecraft and Loader even with --offline.
+if (gradle.startParameter.offline) {
+    def loader = configurations.detachedConfiguration(dependencies.create("net.fabricmc:fabric-loader:${fabric_loader_version}"))
+    loader.transitive = false
+    def serverLibs = configurations.create('prodServerLibs') { transitive = false }
+    serverLibs.withDependencies { deps ->
+        def metadata = zipTree(loader.singleFile).matching { include 'fabric-installer.json' }.singleFile
+        def libs = new groovy.json.JsonSlurper().parse(metadata).libraries
+        deps.add(dependencies.create("net.fabricmc:fabric-loader:${fabric_loader_version}"))
+        deps.add(dependencies.create("net.fabricmc:intermediary:${minecraft_version}"))
+        (libs.common + libs.server).each { deps.add(dependencies.create(it.name)) }
+    }
+    tasks.register('prepareOfflineLoader', Jar) {
+        destinationDirectory.set(new File(testDir, '.fabric/server'))
+        archiveFileName = "fabric-loader-server-${fabric_loader_version}-minecraft-${minecraft_version}.jar"
+        inputs.files(serverLibs)
+        doFirst {
+            manifest.attributes('Main-Class': 'net.fabricmc.loader.impl.launch.knot.KnotServer',
+                    'Class-Path': serverLibs.files.collect { it.toURI().toASCIIString() }.join(' '))
+        }
+    }
+}
+
 tasks.register('prodGametest', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
     group = 'verification'
     description = 'Runs the game tests on a production Fabric server with Cobblemon.'
@@ -104,5 +144,14 @@ tasks.register('prodGametest', net.fabricmc.loom.task.prod.ServerProductionRunTa
     mods.from(configurations.prodMods)
     jvmArgs.add('-Dfabric-api.gametest')
     jvmArgs.add("-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get().asFile}/gametest-report.xml")
-    runDir = project.layout.buildDirectory.dir('prodGametest')
+    runDir = testDir
+    if (providers.gradleProperty('prodGametestDir').isPresent()) {
+        installPropertiesJar.set(new File(testDir, 'server_properties.jar'))
+    }
+    if (gradle.startParameter.offline) {
+        dependsOn 'prepareOfflineLoader'
+        def server = new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${minecraft_version}/minecraft-server.jar")
+        inputs.file(server)
+        jvmArgs.add("-Dfabric.installer.server.gameJar=${server}")
+    }
 }

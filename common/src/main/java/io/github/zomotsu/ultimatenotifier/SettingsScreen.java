@@ -1,6 +1,7 @@
 package io.github.zomotsu.ultimatenotifier;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.config.ModConfig;
@@ -57,6 +58,13 @@ public final class SettingsScreen extends RowsScreen {
             Map.entry("ultraBeastColor", "cobblemon:beast_ball"),
             Map.entry("paradoxColor", "cobblemon:timer_ball"),
             Map.entry("watchColor", "cobblemon:shiny_stone"),
+            Map.entry("radarMap", "minecraft:map"),
+            Map.entry("mapLegendary", "cobblemon:master_ball"),
+            Map.entry("mapMythical", "cobblemon:cherish_ball"),
+            Map.entry("mapUltraBeast", "cobblemon:beast_ball"),
+            Map.entry("mapParadox", "cobblemon:timer_ball"),
+            Map.entry("mapShiny", "cobblemon:shiny_stone"),
+            Map.entry("mapList", "minecraft:spyglass"),
             Map.entry("biomeList", "minecraft:filled_map"),
             Map.entry("biomeListShow", "minecraft:filled_map"),
             Map.entry("biomeLegendary", "cobblemon:master_ball"),
@@ -136,6 +144,13 @@ public final class SettingsScreen extends RowsScreen {
     protected String heading(String path) {
         String heading = HEADINGS.get(leaf(path));
         return heading == null ? null : KEY + "heading." + heading;
+    }
+
+    /** The map belongs to the Pokémon Radar of Create: Cobbleworks. */
+    @Override
+    protected Component blocked(String path) {
+        return leaf(path).equals("radarMap") && !Platform.get().isModLoaded("factoriomon")
+                ? Component.translatable(KEY + "radarMap.blocked").withStyle(ChatFormatting.RED) : super.blocked(path);
     }
 
     /** A colour is shown on the name of a Pokemon of that kind. */
