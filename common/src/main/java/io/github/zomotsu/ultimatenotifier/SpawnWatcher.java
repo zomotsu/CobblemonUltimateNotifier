@@ -81,44 +81,19 @@ public final class SpawnWatcher {
             return fallback;
         }
 
-        /** How this group is announced in chat; DEFAULT is resolved from the two global settings. */
-        public NotifierConfig.ChatMode chatMode() {
-            NotifierConfig.ChatMode mode = switch (this) {
-                case LEGENDARY -> NotifierConfig.LEGENDARY_CHAT.get();
-                case MYTHICAL -> NotifierConfig.MYTHICAL_CHAT.get();
-                case ULTRA_BEAST -> NotifierConfig.ULTRA_BEAST_CHAT.get();
-                case PARADOX -> NotifierConfig.PARADOX_CHAT.get();
-            };
-            if (mode != NotifierConfig.ChatMode.DEFAULT) {
-                return mode;
-            }
-            if (!NotifierConfig.SHOW_CHAT_MESSAGE.get()) {
-                return NotifierConfig.ChatMode.OFF;
-            }
-            return NotifierConfig.SHOW_POKEMON_NAME.get() ? NotifierConfig.ChatMode.NAMED
-                    : NotifierConfig.ChatMode.HIDDEN;
-        }
-
-        /** Whether the species name is shown: an explicit mode decides, DEFAULT follows showPokemonName. */
-        public boolean showsName() {
-            NotifierConfig.ChatMode mode = switch (this) {
-                case LEGENDARY -> NotifierConfig.LEGENDARY_CHAT.get();
-                case MYTHICAL -> NotifierConfig.MYTHICAL_CHAT.get();
-                case ULTRA_BEAST -> NotifierConfig.ULTRA_BEAST_CHAT.get();
-                case PARADOX -> NotifierConfig.PARADOX_CHAT.get();
-            };
-            return mode == NotifierConfig.ChatMode.DEFAULT ? NotifierConfig.SHOW_POKEMON_NAME.get()
-                    : mode == NotifierConfig.ChatMode.NAMED;
-        }
-
-        /** Whether this group's cry is played (on top of the global playPokemonCry). */
-        public boolean cryEnabled() {
+        /** What the host has chosen for this group. */
+        public NotifierConfig.Alert alert() {
             return switch (this) {
-                case LEGENDARY -> NotifierConfig.LEGENDARY_CRY.get();
-                case MYTHICAL -> NotifierConfig.MYTHICAL_CRY.get();
-                case ULTRA_BEAST -> NotifierConfig.ULTRA_BEAST_CRY.get();
-                case PARADOX -> NotifierConfig.PARADOX_CRY.get();
+                case LEGENDARY -> NotifierConfig.LEGENDARY.get();
+                case MYTHICAL -> NotifierConfig.MYTHICAL.get();
+                case ULTRA_BEAST -> NotifierConfig.ULTRA_BEAST.get();
+                case PARADOX -> NotifierConfig.PARADOX.get();
             };
+        }
+
+        /** Whether the host lets players have messages about this group at all. */
+        public boolean messagesOn() {
+            return NotifierConfig.ENABLED.get() && alert().message;
         }
 
         /** Colour of the Pokemon name, from the config. Mythical labelled as legendary get the legendary one. */
@@ -238,22 +213,25 @@ public final class SpawnWatcher {
                 || pokemon.getPersistentData().getBoolean(ANNOUNCED_TAG)) {
             return;
         }
-        Optional<Kind> kind = classify(pokemon);
+        // A mythical Pokemon called legendary still follows the choice made for mythical ones.
+        Optional<Kind> group = group(labels(pokemon), pokemon.getSpecies().getResourceIdentifier().getPath());
+        Optional<Kind> kind = group.map(SpawnWatcher::label);
         if (kind.isEmpty()) {
             tellWatchers(level, entity, pokemon);
             return;
         }
+        NotifierConfig.Alert alert = group.get().alert();
         pokemon.getPersistentData().putBoolean(ANNOUNCED_TAG, true);
 
         BlockPos pos = entity.blockPosition();
         SpawnInfo info = new SpawnInfo(kind.get(), pokemon.getSpecies().getResourceIdentifier(),
                 pokemon.getSpecies().getTranslatedName(), pokemon.getLevel(), pokemon.getShiny(), pos,
                 level.getBiome(pos).unwrapKey().map(ResourceKey::location), dimension,
-                kind.get().showsName(), NotifierConfig.SHOW_COORDINATES.get(),
+                alert.named, NotifierConfig.SHOW_COORDINATES.get(),
                 NotifierConfig.SHOW_BIOME.get(), true);
 
         // Players without the mod get a ready message and sound made by the host's settings.
-        Messages.View hostView = Messages.View.host(kind.get());
+        Messages.View hostView = Messages.View.host(alert.named);
         MutableComponent message = Messages.build(info, hostView, false);
         String species = info.species().getPath();
         float volume = NotifierConfig.SOUND_VOLUME.get() / 100F;
@@ -263,7 +241,7 @@ public final class SpawnWatcher {
         SoundEvent sound = soundId == null ? null : SoundEvent.createVariableRangeEvent(soundId);
 
         float cryGain = NotifierConfig.CRY_VOLUME.get().floatValue();
-        List<ResourceLocation> cries = NotifierConfig.PLAY_POKEMON_CRY.get() && kind.get().cryEnabled() && cryGain > 0F
+        List<ResourceLocation> cries = alert.cry && cryGain > 0F
                 ? Cries.candidates(pokemon, kind.get()) : List.of();
         ResourceLocation cryId = cries.isEmpty() ? null : Cries.serverChoice(cries);
         listener.accept(new Announcement(kind.get(), species, message, soundId, info, cryId));
@@ -284,7 +262,7 @@ public final class SpawnWatcher {
             }
         }
 
-        if (kind.get().chatMode() == NotifierConfig.ChatMode.OFF) {
+        if (!alert.message) {
             return;
         }
         for (ServerPlayer player : chatPlayers.apply(server)) {
@@ -352,8 +330,7 @@ public final class SpawnWatcher {
 
     /** The single quiet repeat: only if the Pokemon is still wild, free, alive and nobody is near it. */
     private static void repeat(MinecraftServer server, RepeatCry task) {
-        if (!NotifierConfig.ENABLED.get() || !NotifierConfig.PLAY_POKEMON_CRY.get()
-                || !NotifierConfig.ENABLE_REPEAT_CRY.get()) {
+        if (!NotifierConfig.ENABLED.get() || !NotifierConfig.ENABLE_REPEAT_CRY.get()) {
             return;
         }
         ServerLevel level = server.getLevel(task.dimension());
@@ -457,26 +434,39 @@ public final class SpawnWatcher {
         return classify(labels(pokemon), pokemon.getSpecies().getResourceIdentifier().getPath());
     }
 
-    /** The settings-aware group of a species; legendary beats paradox. */
+    /** The settings-aware headline of a species. */
     public static Optional<Kind> classify(Set<String> labels, String species) {
+        return group(labels, species).map(SpawnWatcher::label);
+    }
+
+    private static Kind label(Kind group) {
+        return group == Kind.MYTHICAL && NotifierConfig.MYTHICAL_AS_LEGENDARY.get() ? Kind.LEGENDARY : group;
+    }
+
+    private static boolean on(ModConfigSpec.EnumValue<NotifierConfig.Alert> alert) {
+        return alert.get() != NotifierConfig.Alert.OFF;
+    }
+
+    /** The settings-aware group of a species; legendary beats paradox. */
+    private static Optional<Kind> group(Set<String> labels, String species) {
         boolean legendary = labels.contains("legendary") || LEGENDARY_PARADOX.contains(species);
         boolean mythical = labels.contains("mythical");
 
-        if (mythical && NotifierConfig.MYTHICAL.get()) {
-            return Optional.of(NotifierConfig.MYTHICAL_AS_LEGENDARY.get() ? Kind.LEGENDARY : Kind.MYTHICAL);
+        if (mythical && on(NotifierConfig.MYTHICAL)) {
+            return Optional.of(Kind.MYTHICAL);
         }
         // Some mods mark a species as both (for example Mew), so legendary is checked on its own.
-        if (legendary && NotifierConfig.LEGENDARY.get()) {
+        if (legendary && on(NotifierConfig.LEGENDARY)) {
             return Optional.of(Kind.LEGENDARY);
         }
         if (legendary || mythical) {
             return Optional.empty();
         }
         if (labels.contains("ultra_beast")) {
-            return NotifierConfig.ULTRA_BEAST.get() ? Optional.of(Kind.ULTRA_BEAST) : Optional.empty();
+            return on(NotifierConfig.ULTRA_BEAST) ? Optional.of(Kind.ULTRA_BEAST) : Optional.empty();
         }
         if (labels.contains("paradox")) {
-            return NotifierConfig.PARADOX.get() ? Optional.of(Kind.PARADOX) : Optional.empty();
+            return on(NotifierConfig.PARADOX) ? Optional.of(Kind.PARADOX) : Optional.empty();
         }
         return Optional.empty();
     }

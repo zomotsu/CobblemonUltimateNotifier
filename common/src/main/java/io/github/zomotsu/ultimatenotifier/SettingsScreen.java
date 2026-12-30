@@ -2,6 +2,7 @@ package io.github.zomotsu.ultimatenotifier;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -32,11 +33,10 @@ public final class SettingsScreen extends RowsScreen {
             Map.entry("biomeSeconds", "biomeLook"),
             Map.entry("biomeList", "biomeTitle"),
             Map.entry("spawnAlert", "how"),
-            Map.entry("legendary", "kinds"),
+            Map.entry("legendaryAlert", "kinds"),
             Map.entry("allDimensions", "message"),
             Map.entry("sound", "noMod"),
-            Map.entry("showChatMessage", "chat"),
-            Map.entry("playPokemonCry", "cry"),
+            Map.entry("directionalCry", "cry"),
             Map.entry("enableRepeatCry", "repeat"),
             Map.entry("silentCryFallback", "fallback"));
 
@@ -81,24 +81,13 @@ public final class SettingsScreen extends RowsScreen {
             Map.entry("biomeSeconds", "minecraft:clock"),
             Map.entry("biomeScale", "minecraft:name_tag"),
             Map.entry("enabled", "minecraft:bell"),
-            Map.entry("legendary", "cobblemon:master_ball"),
-            Map.entry("mythical", "cobblemon:cherish_ball"),
-            Map.entry("ultraBeast", "cobblemon:beast_ball"),
-            Map.entry("paradox", "cobblemon:timer_ball"),
+            Map.entry("legendaryAlert", "cobblemon:master_ball"),
+            Map.entry("mythicalAlert", "cobblemon:cherish_ball"),
+            Map.entry("ultraBeastAlert", "cobblemon:beast_ball"),
+            Map.entry("paradoxAlert", "cobblemon:timer_ball"),
             Map.entry("mythicalAsLegendary", "cobblemon:cherish_ball"),
             Map.entry("personalLists", "minecraft:writable_book"),
             Map.entry("spawnAlert", "minecraft:goat_horn"),
-            Map.entry("showChatMessage", "minecraft:oak_sign"),
-            Map.entry("showPokemonName", "minecraft:name_tag"),
-            Map.entry("legendaryChat", "cobblemon:master_ball"),
-            Map.entry("mythicalChat", "cobblemon:cherish_ball"),
-            Map.entry("ultraBeastChat", "cobblemon:beast_ball"),
-            Map.entry("paradoxChat", "cobblemon:timer_ball"),
-            Map.entry("playPokemonCry", "minecraft:goat_horn"),
-            Map.entry("legendaryCry", "cobblemon:master_ball"),
-            Map.entry("mythicalCry", "cobblemon:cherish_ball"),
-            Map.entry("ultraBeastCry", "cobblemon:beast_ball"),
-            Map.entry("paradoxCry", "cobblemon:timer_ball"),
             Map.entry("directionalCry", "minecraft:compass"),
             Map.entry("cryRadius", "minecraft:spyglass"),
             Map.entry("cryVolume", "minecraft:note_block"),
@@ -146,8 +135,18 @@ public final class SettingsScreen extends RowsScreen {
         return ICONS.get(leaf(path));
     }
 
+    /** In a world of somebody else the host's settings of this computer do nothing, and those of the host are not known. */
+    static boolean guest() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.getConnection() != null && !minecraft.hasSingleplayerServer();
+    }
+
     @Override
     protected String heading(String path) {
+        // The first option of the host's page and of the section in it.
+        if ((path.equals("enabled") || path.equals("spawnAlert.directionalCry")) && guest()) {
+            return KEY + "heading.guest";
+        }
         String heading = HEADINGS.get(leaf(path));
         return heading == null ? null : KEY + "heading." + heading;
     }
@@ -230,6 +229,22 @@ public final class SettingsScreen extends RowsScreen {
         }
         if (leaf(path).equals("screenLevel") && !NotifierClientConfig.SCREEN_DETAILS.get()) {
             return Component.translatable(KEY + "screenDetails.hint.off");
+        }
+        SpawnWatcher.Kind kind = switch (path) {
+            case "showLegendary" -> SpawnWatcher.Kind.LEGENDARY;
+            case "showMythical" -> SpawnWatcher.Kind.MYTHICAL;
+            case "showUltraBeast" -> SpawnWatcher.Kind.ULTRA_BEAST;
+            case "showParadox" -> SpawnWatcher.Kind.PARADOX;
+            default -> null;
+        };
+        // Switched on here, a message still comes only when the host sends it.
+        if (kind != null && Boolean.TRUE.equals(value)) {
+            if (guest()) {
+                return Component.translatable(KEY + "show.hint.guest");
+            }
+            if (NotifierConfig.SPEC.isLoaded() && !kind.messagesOn()) {
+                return Component.translatable(KEY + "show.hint.hostOff").withStyle(ChatFormatting.GOLD);
+            }
         }
         return super.hint(path, key, value);
     }

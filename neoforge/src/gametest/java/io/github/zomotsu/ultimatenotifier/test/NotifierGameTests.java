@@ -32,6 +32,7 @@ import io.github.zomotsu.ultimatenotifier.Messages;
 import io.github.zomotsu.ultimatenotifier.NameColor;
 import io.github.zomotsu.ultimatenotifier.NotifierClientConfig;
 import io.github.zomotsu.ultimatenotifier.NotifierConfig;
+import io.github.zomotsu.ultimatenotifier.OldHostSettings;
 import io.github.zomotsu.ultimatenotifier.NotifierNetwork;
 import io.github.zomotsu.ultimatenotifier.NotifySound;
 import io.github.zomotsu.ultimatenotifier.SpawnInfo;
@@ -102,6 +103,58 @@ public final class NotifierGameTests {
         helper.assertTrue(helper.getLevel().addFreshEntity(entity), "could not spawn " + properties);
     }
 
+    private static void alerts(NotifierConfig.Alert alert) {
+        for (var group : List.of(NotifierConfig.LEGENDARY, NotifierConfig.MYTHICAL, NotifierConfig.ULTRA_BEAST, NotifierConfig.PARADOX)) {
+            group.set(alert);
+        }
+    }
+
+    private static List<String> converted(String toml) {
+        var config = new com.electronwill.nightconfig.toml.TomlParser().parse(toml);
+        if (!OldHostSettings.convert(config)) {
+            return List.of();
+        }
+        return java.util.stream.Stream.of("legendary", "mythical", "ultraBeast", "paradox").map(g -> config.<String>get(g + "Alert")).toList();
+    }
+
+    /** The settings of 1.12 and older keep their meaning in the one choice for each group. */
+    @GameTest(template = "empty")
+    public static void oldHostSettingsAreKept(GameTestHelper helper) throws java.io.IOException {
+        Map<String, List<String>> cases = new java.util.LinkedHashMap<>();
+        cases.put("enabled = true", List.of("CRY", "CRY", "CRY", "CRY"));
+        // A pack with named messages about two groups and the other two off.
+        String pack = "ultraBeast = false\nparadox = false\nmythicalAsLegendary = true\nshowCoordinates = true\n[spawnAlert]\nshowChatMessage = false\nshowPokemonName = true\n"
+                + "legendaryChat = \"NAMED\"\nmythicalChat = \"NAMED\"\nultraBeastChat = \"OFF\"\nparadoxChat = \"OFF\"\ncryRadius = 99";
+        cases.put(pack, List.of("CRY_NAME", "CRY_NAME", "OFF", "OFF"));
+        cases.put("[spawnAlert]\nshowChatMessage = true", List.of("CRY_HINT", "CRY_HINT", "CRY_HINT", "CRY_HINT"));
+        cases.put("[spawnAlert]\nshowChatMessage = true\nshowPokemonName = true\nplayPokemonCry = false\nparadoxChat = \"off\"", List.of("NAME", "NAME", "NAME", "OFF"));
+        cases.put("[spawnAlert]\nlegendaryCry = false\nmythicalChat = \"HIDDEN\"\nultraBeastChat = \"NAMED\"\nultraBeastCry = false", List.of("OFF", "CRY_HINT", "NAME", "CRY"));
+        cases.put("mythicalAsLegendary = true\n[spawnAlert]\nlegendaryChat = \"NAMED\"\nmythicalChat = \"OFF\"", List.of("CRY_NAME", "CRY_NAME", "CRY", "CRY"));
+        cases.put("legendaryAlert = \"OFF\"\n[spawnAlert]\nshowChatMessage = true", List.of());
+        cases.put("", List.of());
+        cases.forEach((toml, expected) -> helper.assertTrue(converted(toml).equals(expected), toml + " became " + converted(toml)));
+
+        // The file of a modpack's defaults, then a second start, then a broken file.
+        var folder = java.nio.file.Files.createTempDirectory("notifier");
+        var configs = folder.resolve("config");
+        var defaults = java.nio.file.Files.createDirectories(folder.resolve("defaultconfigs"));
+        var file = configs.resolve("cobblemon_ultimate_notifier-common.toml");
+        java.nio.file.Files.writeString(defaults.resolve(file.getFileName()), pack);
+        OldHostSettings.convert(configs, defaults);
+        var written = new com.electronwill.nightconfig.toml.TomlParser().parse(java.nio.file.Files.readString(file));
+        helper.assertTrue("CRY_NAME".equals(written.get("legendaryAlert")) && "OFF".equals(written.get("paradoxAlert"))
+                && written.getInt("spawnAlert.cryRadius") == 99, "file became " + written);
+        written.set("paradoxAlert", "NAME");
+        String chosen = new com.electronwill.nightconfig.toml.TomlWriter().writeToString(written);
+        java.nio.file.Files.writeString(file, chosen);
+        OldHostSettings.convert(configs, defaults);
+        helper.assertTrue(java.nio.file.Files.readString(file).equals(chosen), "a new file was converted again");
+        java.nio.file.Files.writeString(file, "legendary = = no");
+        OldHostSettings.convert(configs, defaults);
+        helper.assertTrue(java.nio.file.Files.readString(file).equals("legendary = = no"), "a broken file was changed");
+        helper.succeed();
+    }
+
     private static List<String> seen() {
         return SEEN.stream().map(a -> a.species() + ":" + a.kind()).sorted().toList();
     }
@@ -124,7 +177,7 @@ public final class NotifierGameTests {
             System.out.println("[notifier-test] message: " + announcement.message().getString().replace("\n", " | "));
         };
         // The colour checks need the named headline; the 1.7.0 default hides the species.
-        NotifierConfig.SHOW_POKEMON_NAME.set(true);
+        alerts(NotifierConfig.Alert.CRY_NAME);
         helper.runAtTickTime(1, () -> {
             for (String species : List.of("koraidon", "jirachi", "mew", "pikachu", "nihilego", "walkingwake",
                     "ditto")) {
@@ -153,7 +206,7 @@ public final class NotifierGameTests {
             NotifierConfig.LEGENDARY_NAME_COLOR.set(NameColor.AQUA);
             NotifierConfig.MYTHICAL_NAME_COLOR.set(NameColor.GREEN);
             SEEN.clear();
-            NotifierConfig.MYTHICAL.set(false);
+            NotifierConfig.MYTHICAL.set(NotifierConfig.Alert.OFF);
             spawn(helper, "jirachi level=50");
             spawn(helper, "mew level=50");
         });
@@ -162,7 +215,7 @@ public final class NotifierGameTests {
             helper.assertTrue(seen().equals(expected), "mythical off announced " + seen());
             assertColors(helper, SEEN.get(0), ChatFormatting.AQUA, ChatFormatting.GOLD);
             SEEN.clear();
-            NotifierConfig.MYTHICAL.set(true);
+            NotifierConfig.MYTHICAL.set(NotifierConfig.Alert.CRY_NAME);
             NotifierConfig.MYTHICAL_AS_LEGENDARY.set(true);
             spawn(helper, "jirachi level=50");
         });
@@ -187,7 +240,7 @@ public final class NotifierGameTests {
             }
             NotifierConfig.LEGENDARY_NAME_COLOR.set(NameColor.GOLD);
             NotifierConfig.MYTHICAL_NAME_COLOR.set(NameColor.LIGHT_PURPLE);
-            NotifierConfig.SHOW_POKEMON_NAME.set(false);
+            alerts(NotifierConfig.Alert.CRY);
             SEEN.clear();
             helper.succeed();
         });
@@ -294,17 +347,17 @@ public final class NotifierGameTests {
         try {
             helper.assertTrue(SpawnWatcher.classify(ditto).isEmpty(), "plain ditto announced");
             helper.assertTrue(SpawnWatcher.classify(alpha).isEmpty(), "alpha ditto announced");
-            NotifierConfig.ULTRA_BEAST.set(false);
-            NotifierConfig.PARADOX.set(false);
+            NotifierConfig.ULTRA_BEAST.set(NotifierConfig.Alert.OFF);
+            NotifierConfig.PARADOX.set(NotifierConfig.Alert.OFF);
             helper.assertTrue(SpawnWatcher.classify(beast).isEmpty(), "ultra beast announced while off");
             helper.assertTrue(SpawnWatcher.classify(paradox).isEmpty(), "paradox announced while off");
-            NotifierConfig.ULTRA_BEAST.set(true);
-            NotifierConfig.PARADOX.set(true);
+            NotifierConfig.ULTRA_BEAST.set(NotifierConfig.Alert.CRY);
+            NotifierConfig.PARADOX.set(NotifierConfig.Alert.CRY);
             helper.assertTrue(SpawnWatcher.classify(paradox).equals(Optional.of(SpawnWatcher.Kind.PARADOX)),
                     "paradox: " + SpawnWatcher.classify(paradox));
         } finally {
-            NotifierConfig.ULTRA_BEAST.set(true);
-            NotifierConfig.PARADOX.set(true);
+            NotifierConfig.ULTRA_BEAST.set(NotifierConfig.Alert.CRY);
+            NotifierConfig.PARADOX.set(NotifierConfig.Alert.CRY);
         }
         helper.succeed();
     }
@@ -524,7 +577,7 @@ public final class NotifierGameTests {
         helper.runAtTickTime(60, () -> {
             helper.assertTrue(told.isEmpty(), "told although the host said no: " + told);
             NotifierConfig.PERSONAL_LISTS.set(true);
-            NotifierConfig.LEGENDARY.set(false);
+            NotifierConfig.LEGENDARY.set(NotifierConfig.Alert.OFF);
             SpawnWatcher.onWatchList(player, new WatchPayload(false, typed.species()));
             spawn(helper, "mewtwo level=50");
             player.moveTo(at.getX() + 300, at.getY(), at.getZ());
@@ -536,7 +589,7 @@ public final class NotifierGameTests {
                 helper.assertTrue(!NotifierClientConfig.WATCH_SHINY.getDefault() && NotifierClientConfig.WATCH_SPECIES.getDefault().isEmpty()
                         && NotifierClientConfig.MESSAGE_PLACE.getDefault() == NotifierClientConfig.MessagePlace.CHAT, "defaults");
             } finally {
-                NotifierConfig.LEGENDARY.set(true);
+                NotifierConfig.LEGENDARY.set(NotifierConfig.Alert.CRY);
                 SpawnWatcher.onWatchList(player, WatchPayload.NOTHING);
                 SpawnWatcher.watchedListener = (target, spawn) -> { };
                 SEEN.clear();
@@ -588,7 +641,7 @@ public final class NotifierGameTests {
         boolean coordinates = NotifierConfig.SHOW_COORDINATES.get();
         NotifierConfig.SHOW_COORDINATES.set(false);
         try {
-            helper.assertTrue(!keys(Messages.build(info, Messages.View.host(), false))
+            helper.assertTrue(!keys(Messages.build(info, Messages.View.host(true), false))
                             .contains("cobblemon_ultimate_notifier.coords"),
                     "host view ignores the host config");
         } finally {
@@ -613,7 +666,7 @@ public final class NotifierGameTests {
         boolean allowed = NotifierConfig.SHOW_COORDINATES.get();
         NotifierConfig.SHOW_COORDINATES.set(true);
         try {
-            helper.assertTrue(!Messages.View.host().name() && !Messages.View.host().coordinates(),
+            helper.assertTrue(!Messages.View.host(false).name() && !Messages.View.host(false).coordinates(),
                     "the host view gives the place of an unnamed Pokemon");
         } finally {
             NotifierConfig.SHOW_COORDINATES.set(allowed);
@@ -622,12 +675,12 @@ public final class NotifierGameTests {
                         key -> key.startsWith("cobblemon_ultimate_notifier.spawn.mythical")
                                 || key.startsWith("cobblemon.species")) && !text.contains("★") && !text.contains("42"),
                 "hidden message gives the Pokemon away: " + text);
-        helper.assertTrue(!NotifierConfig.SHOW_CHAT_MESSAGE.getDefault() && !NotifierConfig.SHOW_POKEMON_NAME.getDefault()
+        helper.assertTrue(NotifierConfig.PARADOX.getDefault() == NotifierConfig.Alert.CRY && NotifierConfig.LEGENDARY.getDefault() == NotifierConfig.Alert.CRY
                 && !NotifierConfig.SHOW_COORDINATES.get() && !NotifierConfig.SHOW_BIOME.get()
-                && NotifierConfig.PLAY_POKEMON_CRY.get() && NotifierConfig.DIRECTIONAL_CRY.get()
+                && NotifierConfig.DIRECTIONAL_CRY.get()
                 && NotifierConfig.CRY_RADIUS.get() == 256 && NotifierConfig.ENABLE_REPEAT_CRY.get()
                 && NotifierConfig.REPEAT_CRY_DELAY_SECONDS.get() == 60
-                && NotifierConfig.REPEAT_CRY_CANCEL_DISTANCE.get() == 16, "1.7.0 defaults changed: chat=" + NotifierConfig.SHOW_CHAT_MESSAGE.get() + " name=" + NotifierConfig.SHOW_POKEMON_NAME.get() + " coords=" + NotifierConfig.SHOW_COORDINATES.get() + " biome=" + NotifierConfig.SHOW_BIOME.get());
+                && NotifierConfig.REPEAT_CRY_CANCEL_DISTANCE.get() == 16, "1.7.0 defaults changed: alert=" + NotifierConfig.PARADOX.getDefault() + " coords=" + NotifierConfig.SHOW_COORDINATES.get() + " biome=" + NotifierConfig.SHOW_BIOME.get());
 
         Vec3 ear = new Vec3(0, 64, 0);
         // Far away: placed 10 blocks towards the Pokemon, heard at the asked gain.
@@ -663,18 +716,18 @@ public final class NotifierGameTests {
             }
             helper.assertTrue(SpawnWatcher.LEGENDARY_PARADOX.size() == 8, "the set is not eight species");
             // A switched-off paradox group does not take them along, a switched-off legendary group does.
-            NotifierConfig.PARADOX.set(false);
+            NotifierConfig.PARADOX.set(NotifierConfig.Alert.OFF);
             if (SpawnWatcher.classify(PokemonProperties.Companion.parse("walkingwake level=50").create()).isEmpty()) {
                 problems.add("walkingwake lost with paradox off");
             }
-            NotifierConfig.PARADOX.set(true);
-            NotifierConfig.LEGENDARY.set(false);
+            NotifierConfig.PARADOX.set(NotifierConfig.Alert.CRY);
+            NotifierConfig.LEGENDARY.set(NotifierConfig.Alert.OFF);
             if (SpawnWatcher.classify(PokemonProperties.Companion.parse("walkingwake level=50").create()).isPresent()) {
                 problems.add("walkingwake announced with legendary off");
             }
         } finally {
-            NotifierConfig.PARADOX.set(true);
-            NotifierConfig.LEGENDARY.set(true);
+            NotifierConfig.PARADOX.set(NotifierConfig.Alert.CRY);
+            NotifierConfig.LEGENDARY.set(NotifierConfig.Alert.CRY);
         }
         for (String id : List.of("greattusk", "screamtail", "roaringmoon", "ironhands", "ironvaliant")) {
             Optional<SpawnWatcher.Kind> kind = SpawnWatcher.classify(
@@ -709,10 +762,15 @@ public final class NotifierGameTests {
         SpawnWatcher.deliveryListener = (target, delivery) -> chats.add(target.getGameProfile().getName());
         boolean repeatWas = NotifierConfig.ENABLE_REPEAT_CRY.get();
         NotifierConfig.ENABLE_REPEAT_CRY.set(false);
-        NotifierConfig.PARADOX_CHAT.set(NotifierConfig.ChatMode.OFF);
-        NotifierConfig.PARADOX_CRY.set(true);
-        NotifierConfig.ULTRA_BEAST_CHAT.set(NotifierConfig.ChatMode.NAMED);
-        NotifierConfig.ULTRA_BEAST_CRY.set(false);
+        NotifierConfig.PARADOX.set(NotifierConfig.Alert.CRY);
+        NotifierConfig.ULTRA_BEAST.set(NotifierConfig.Alert.NAME);
+        // The player's settings say so when the host sends no messages about a group.
+        helper.assertTrue(!SpawnWatcher.Kind.PARADOX.messagesOn() && SpawnWatcher.Kind.ULTRA_BEAST.messagesOn(),
+                "messagesOn does not follow the host's chat settings");
+        NotifierConfig.ULTRA_BEAST.set(NotifierConfig.Alert.OFF);
+        boolean groupOff = !SpawnWatcher.Kind.ULTRA_BEAST.messagesOn();
+        NotifierConfig.ULTRA_BEAST.set(NotifierConfig.Alert.NAME);
+        helper.assertTrue(groupOff, "messagesOn is true for a group the host does not announce");
         helper.runAtTickTime(1, () -> spawn(helper, "greattusk level=50"));
         helper.runAtTickTime(30, () -> {
             helper.assertTrue(seen().equals(List.of("greattusk:PARADOX")), "cry-only group announced " + seen());
@@ -732,10 +790,8 @@ public final class NotifierGameTests {
             } finally {
                 SpawnWatcher.chatPlayers = server -> server.getPlayerList().getPlayers();
                 helper.getLevel().removePlayerImmediately(player, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
-                NotifierConfig.PARADOX_CHAT.set(NotifierConfig.ChatMode.DEFAULT);
-                NotifierConfig.PARADOX_CRY.set(true);
-                NotifierConfig.ULTRA_BEAST_CHAT.set(NotifierConfig.ChatMode.DEFAULT);
-                NotifierConfig.ULTRA_BEAST_CRY.set(true);
+                NotifierConfig.PARADOX.set(NotifierConfig.Alert.CRY);
+                NotifierConfig.ULTRA_BEAST.set(NotifierConfig.Alert.CRY);
                 NotifierConfig.ENABLE_REPEAT_CRY.set(repeatWas);
                 SpawnWatcher.cryListener = (target, repeat) -> { };
                 SpawnWatcher.deliveryListener = (target, delivery) -> { };

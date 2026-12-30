@@ -38,6 +38,8 @@ public final class NotifierFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         Platform.set(new FabricPlatform());
+        FabricLoader loader = FabricLoader.getInstance();
+        OldHostSettings.convert(loader.getConfigDir(), loader.getGameDir().resolve("defaultconfigs"));
         // COMMON, not SERVER, the same as on NeoForge (one file, config/cobblemon_ultimate_notifier-common.toml).
         NeoForgeConfigRegistry.INSTANCE.register(Notifier.MODID, ModConfig.Type.COMMON, NotifierConfig.SPEC);
 

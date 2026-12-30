@@ -126,7 +126,9 @@ public final class SettingsHub extends OptionsSubScreen {
                     return made;
                 });
                 String icon = icons.get(page);
-                Component hint = text(open ? "page." + page : "page.closed");
+                boolean elsewhere = type == ModConfig.Type.COMMON && SettingsScreen.guest();
+                Component hint = !open ? text("page.closed") : elsewhere
+                        ? text("page.guest").copy().withStyle(ChatFormatting.GOLD) : text("page." + page);
                 page++;
                 if (searching) {
                     if (open) {

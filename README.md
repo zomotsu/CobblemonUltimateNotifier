@@ -29,7 +29,7 @@
 - **Map for the Pokémon Radar**
   - The Pokémon Radar of **Create: Cobbleworks 1.4.0** (NeoForge) shows the Pokémon chosen on the page **Map** of the client settings. They do not depend on notifications.
 - **Text Across the Screen**
-  - `messagePlace` in the client config: messages in chat (`CHAT`, the default), in big block letters across the screen (`SCREEN`), or `BOTH`. Messages about the four rare categories come only when the host turned them on (`showChatMessage`), with the name only when `showPokemonName` is on; the list above works without that.
+  - `messagePlace` in the client config: messages in chat (`CHAT`, the default), in big block letters across the screen (`SCREEN`), or `BOTH`. Messages about the four rare categories come only when the host turned them on, with the name only when the host chose that; the list above works without that.
   - `screenDetails` and `screenLevel` take the whole line or only the level away from under the big name; the chat keeps them.
 - **Live Preview in the Settings**
   - Beside the client settings a small game screen plays the notification: a Pokémon appears, and the message, the glow and the sound follow your settings at once. Click it for the next Pokémon. It works in the main menu too, with a Poké Ball in place of the model.
@@ -37,7 +37,8 @@
   - On and off are switches now, a button that opens another page has an arrow, and a button with several choices has a dot for each.
 - **Flexible Chat Modes (Atmospheric or Explicit)**
   - Supports silent cry-only hunts, atmospheric unnamed alerts (*"A powerful cry echoes nearby..."* with no species, level, shiny star, group, or coordinates), or full named announcements with level, shiny `★` indicator, optional coordinates, biome, and dimension lines.
-  - Each category (`Legendary`, `Mythical`, `Ultra Beasts`, `Paradox`) has independent chat (`DEFAULT`, `OFF`, `HIDDEN`, `NAMED`) and cry switches.
+  - Each category has one setting in the host config (`legendaryAlert`, `mythicalAlert`, `ultraBeastAlert`, `paradoxAlert`): `OFF`, `CRY` (only the cry, the default), `CRY_HINT` (the cry and a message without the name), `CRY_NAME` (the cry and the name) or `NAME` (only the name). Settings of older versions are converted at the first start.
+  - The settings screen says when a message is off because of the host, and that the host settings of your own game do nothing on somebody else's server.
 - **Two-Tier Host & Player Configuration**
   - **Host config** (`config/cobblemon_ultimate_notifier-common.toml`): controls which categories are announced, chat/cry behavior, cry radius, and whether coordinates, biomes, or cross-dimension notifications are permitted at all.
   - **Client config** (`config/cobblemon_ultimate_notifier-client.toml` and the in-game config screen: the **Config** button in the NeoForge mod list, or Mod Menu on Fabric): lets each player with the mod toggle notifications, filter categories/dimensions, hide coordinates or biome lines, pick their preferred notification sound and volume, and customize per-category name colours — always within the limits allowed by the host.

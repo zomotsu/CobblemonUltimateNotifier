@@ -37,14 +37,8 @@ public final class Messages {
         }
 
         /** The host's settings, used for players without the mod. */
-        public static View host(SpawnWatcher.Kind kind) {
-            return new View(SpawnWatcher.Kind::nameColor, kind.showsName(),
-                    NotifierConfig.SHOW_COORDINATES.get(), NotifierConfig.SHOW_BIOME.get());
-        }
-
-        /** The host's settings without a group: the global name switch. */
-        public static View host() {
-            return new View(SpawnWatcher.Kind::nameColor, NotifierConfig.SHOW_POKEMON_NAME.get(),
+        public static View host(boolean named) {
+            return new View(SpawnWatcher.Kind::nameColor, named,
                     NotifierConfig.SHOW_COORDINATES.get(), NotifierConfig.SHOW_BIOME.get());
         }
     }

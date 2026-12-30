@@ -18,18 +18,43 @@ public final class NotifierConfig {
     public static final ModConfigSpec.BooleanValue ENABLED = BUILDER
             .comment("Enable notifications")
             .define("enabled", true);
-    public static final ModConfigSpec.BooleanValue LEGENDARY = BUILDER
-            .comment("Announce legendary Pokemon")
-            .define("legendary", true);
-    public static final ModConfigSpec.BooleanValue MYTHICAL = BUILDER
-            .comment("Announce mythical Pokemon")
-            .define("mythical", true);
-    public static final ModConfigSpec.BooleanValue ULTRA_BEAST = BUILDER
-            .comment("Announce Ultra Beasts")
-            .define("ultraBeast", true);
-    public static final ModConfigSpec.BooleanValue PARADOX = BUILDER
-            .comment("Announce Paradox Pokemon")
-            .define("paradox", true);
+    /** How the players are told about a rare group: one choice for each group. */
+    public enum Alert implements TranslatableEnum {
+        OFF(false, false, false),
+        CRY(true, false, false),
+        /** A line that does not say who it is. */
+        CRY_HINT(true, true, false),
+        CRY_NAME(true, true, true),
+        NAME(false, true, true);
+
+        public final boolean cry;
+        public final boolean message;
+        public final boolean named;
+
+        Alert(boolean cry, boolean message, boolean named) {
+            this.cry = cry;
+            this.message = message;
+            this.named = named;
+        }
+
+        @Override
+        public Component getTranslatedName() {
+            return Component.translatable(Notifier.MODID + ".configuration.alert." + name().toLowerCase(Locale.ROOT));
+        }
+    }
+
+    public static final ModConfigSpec.EnumValue<Alert> LEGENDARY = BUILDER
+            .comment("Legendary Pokemon: OFF, CRY (only the cry), CRY_HINT (and a message without the name), CRY_NAME (and a message with the name), NAME (only that message)")
+            .defineEnum("legendaryAlert", Alert.CRY);
+    public static final ModConfigSpec.EnumValue<Alert> MYTHICAL = BUILDER
+            .comment("Mythical Pokemon: OFF, CRY, CRY_HINT, CRY_NAME, NAME")
+            .defineEnum("mythicalAlert", Alert.CRY);
+    public static final ModConfigSpec.EnumValue<Alert> ULTRA_BEAST = BUILDER
+            .comment("Ultra Beasts: OFF, CRY, CRY_HINT, CRY_NAME, NAME")
+            .defineEnum("ultraBeastAlert", Alert.CRY);
+    public static final ModConfigSpec.EnumValue<Alert> PARADOX = BUILDER
+            .comment("Paradox Pokemon: OFF, CRY, CRY_HINT, CRY_NAME, NAME")
+            .defineEnum("paradoxAlert", Alert.CRY);
     public static final ModConfigSpec.BooleanValue MYTHICAL_AS_LEGENDARY = BUILDER
             .comment("Label mythical Pokemon as legendary")
             .define("mythicalAsLegendary", false);
@@ -37,56 +62,12 @@ public final class NotifierConfig {
             .comment("Players with the mod may be told about shiny Pokemon and species of their own list, within cryRadius")
             .define("personalLists", true);
 
-    /* How a spawn is announced: chat, the cry and its single repeat. Only real spawns; the biome list is not affected. */
+    /* The cry and its single repeat. Only real spawns; the biome list is not affected. */
     static {
-        BUILDER.comment("How a spawn is announced: chat and the cry")
+        BUILDER.comment("How the cries sound")
                 .push("spawnAlert");
     }
 
-    public static final ModConfigSpec.BooleanValue SHOW_CHAT_MESSAGE = BUILDER
-            .comment("Write a chat message about the spawn. false: chat stays silent, only the cry is heard")
-            .define("showChatMessage", false);
-    public static final ModConfigSpec.BooleanValue SHOW_POKEMON_NAME = BUILDER
-            .comment("Name the species in the message. false: an atmospheric line without species, level or group")
-            .define("showPokemonName", false);
-
-    /** How a group is announced in chat. DEFAULT follows showChatMessage / showPokemonName. */
-    public enum ChatMode implements TranslatableEnum {
-        DEFAULT, OFF, HIDDEN, NAMED;
-
-        @Override
-        public Component getTranslatedName() {
-            return Component.translatable(Notifier.MODID + ".configuration.chatMode." + name().toLowerCase(Locale.ROOT));
-        }
-    }
-
-    public static final ModConfigSpec.EnumValue<ChatMode> LEGENDARY_CHAT = BUILDER
-            .comment("Chat for legendary Pokemon: DEFAULT (follow the two settings above), OFF, HIDDEN (no name), NAMED")
-            .defineEnum("legendaryChat", ChatMode.DEFAULT);
-    public static final ModConfigSpec.EnumValue<ChatMode> MYTHICAL_CHAT = BUILDER
-            .comment("Chat for mythical Pokemon: DEFAULT, OFF, HIDDEN, NAMED")
-            .defineEnum("mythicalChat", ChatMode.DEFAULT);
-    public static final ModConfigSpec.EnumValue<ChatMode> ULTRA_BEAST_CHAT = BUILDER
-            .comment("Chat for Ultra Beasts: DEFAULT, OFF, HIDDEN, NAMED")
-            .defineEnum("ultraBeastChat", ChatMode.DEFAULT);
-    public static final ModConfigSpec.EnumValue<ChatMode> PARADOX_CHAT = BUILDER
-            .comment("Chat for Paradox Pokemon: DEFAULT, OFF, HIDDEN, NAMED")
-            .defineEnum("paradoxChat", ChatMode.DEFAULT);
-    public static final ModConfigSpec.BooleanValue PLAY_POKEMON_CRY = BUILDER
-            .comment("Play the cry of the spawned Pokemon to nearby players")
-            .define("playPokemonCry", true);
-    public static final ModConfigSpec.BooleanValue LEGENDARY_CRY = BUILDER
-            .comment("Cry for legendary Pokemon (requires playPokemonCry)")
-            .define("legendaryCry", true);
-    public static final ModConfigSpec.BooleanValue MYTHICAL_CRY = BUILDER
-            .comment("Cry for mythical Pokemon (requires playPokemonCry)")
-            .define("mythicalCry", true);
-    public static final ModConfigSpec.BooleanValue ULTRA_BEAST_CRY = BUILDER
-            .comment("Cry for Ultra Beasts (requires playPokemonCry)")
-            .define("ultraBeastCry", true);
-    public static final ModConfigSpec.BooleanValue PARADOX_CRY = BUILDER
-            .comment("Cry for Paradox Pokemon (requires playPokemonCry)")
-            .define("paradoxCry", true);
     public static final ModConfigSpec.BooleanValue DIRECTIONAL_CRY = BUILDER
             .comment("true: the cry sounds 10 blocks from the player towards the Pokemon; false: right at the player")
             .define("directionalCry", true);

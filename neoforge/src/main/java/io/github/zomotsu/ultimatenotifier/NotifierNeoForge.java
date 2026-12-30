@@ -11,6 +11,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -30,6 +31,7 @@ import java.util.List;
 public final class NotifierNeoForge {
     public NotifierNeoForge(IEventBus modBus, ModContainer container) {
         Platform.set(new NeoForgePlatform());
+        OldHostSettings.convert(FMLPaths.CONFIGDIR.get(), FMLPaths.GAMEDIR.get().resolve("defaultconfigs"));
         // COMMON, not SERVER: NeoForge locks SERVER settings while the world is open to other players.
         container.registerConfig(ModConfig.Type.COMMON, NotifierConfig.SPEC);
         modBus.addListener(NotifierNeoForge::registerPayloads);
